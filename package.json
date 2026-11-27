@@ -1,0 +1,62 @@
+{
+  "name": "eroge-launcher",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Erogo! Launcher",
+  "main": "dist-electron/main.js",
+  "scripts": {
+    "dev": "concurrently -k \"vite\" \"tsc -p tsconfig.electron.json -w --preserveWatchOutput\" \"wait-on tcp:5173 dist-electron/main.js && set NODE_ENV=development&& electron .\"",
+    "build": "vite build && tsc -p tsconfig.electron.json",
+    "start": "npm run build && electron .",
+    "package": "npm run build && electron-builder --win",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.electron.json",
+    "test": "node --test tests/pick.test.mjs tests/vndb.test.mjs tests/rename.test.mjs tests/hide.test.mjs tests/locale.test.mjs tests/category.test.mjs tests/backfill.test.mjs tests/rename-id.test.mjs tests/thumb.test.mjs tests/scan-cache.test.mjs tests/routes.test.mjs tests/playtime.test.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/react": "^18.3.17",
+    "@types/react-dom": "^18.3.5",
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.2",
+    "electron": "^33.3.1",
+    "electron-builder": "^25.1.8",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.5",
+    "wait-on": "^8.0.1"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "build": {
+    "appId": "local.eroge.launcher",
+    "productName": "Erogo! Launcher",
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "build/icon.png",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Erogo! Launcher"
+    },
+    "directories": {
+      "output": "release"
+    }
+  },
+  "allowScripts": {
+    "electron@33.4.11": true,
+    "esbuild@0.25.12": true
+  }
+}
