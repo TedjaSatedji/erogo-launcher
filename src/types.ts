@@ -1,4 +1,35 @@
 import type { LauncherApi } from "../electron/preload";
+import type {
+  AgeRating,
+  FetchOneResult,
+  Game,
+  MetadataResult,
+  RenamePlan,
+  RootScanMode,
+  Settings,
+  SkippedFolder,
+  State,
+  VndbDetails,
+  VndbMatch,
+  VndbRelation,
+  VndbScreenshot,
+} from "../electron/types";
+
+export type {
+  AgeRating,
+  FetchOneResult,
+  Game,
+  MetadataResult,
+  RenamePlan,
+  RootScanMode,
+  Settings,
+  SkippedFolder,
+  State,
+  VndbDetails,
+  VndbMatch,
+  VndbRelation,
+  VndbScreenshot,
+};
 
 /** Grid art is served small; the detail panel keeps the full-resolution cover. */
 export function thumbSrc(cover: string | null | undefined): string {
@@ -17,121 +48,30 @@ export function formatPlaytime(seconds: number | null | undefined): string {
   return `${hours}h ${minutes}m`;
 }
 
-export interface VndbDetails {
-  title: string;
-  alttitle: string | null;
-  released: string | null;
-  developer: string | null;
-  rating: number | null;
-  votecount: number | null;
-  lengthMinutes: number | null;
-  description: string | null;
-  tags: string[];
+export const AGE_RATING_LABELS: Record<AgeRating, string> = {
+  all: "All Ages",
+  "12+": "12+",
+  "15+": "15+",
+  "17+": "17+",
+  "18+": "18+",
+};
+
+export function formatAgeRating(rating: AgeRating | null | undefined): string {
+  return rating ? AGE_RATING_LABELS[rating] : "";
 }
 
-export interface Game {
-  id: string;
-  title: string;
-  exe: string;
-  workdir: string;
-  exeSource?: "scan" | "custom";
-  category: string;
-  /** "folder" when derived from disk, "custom" when assigned by hand. */
-  categorySource?: "folder" | "custom";
-  parentFolder: string;
-  folder: string;
-  rel: string;
-  cover?: string | null;
-  favorite?: boolean;
-  /** Kept off the Continue playing shelf while still listed in the grid. */
-  hideFromRecent?: boolean;
-  /** Hand-kept route checklist; VNDB only suggests names. */
-  routes?: { name: string; done: boolean }[];
-  lastPlayed?: number | null;
-  playCount?: number;
-  playtimeSeconds?: number;
-  status?: "playing" | "completed" | "on_hold" | "dropped" | null;
-  personalRating?: number | null;
-  notes?: string;
-  savePath?: string | null;
-  useLocale?: boolean;
-  hidden?: boolean;
-  vndbId?: string | null;
-  vndb?: VndbDetails | null;
+export function effectiveAgeRating(game: Pick<Game, "ageRating" | "vndb">): AgeRating | null {
+  return game.ageRating ?? game.vndb?.ageRating ?? null;
 }
 
-export type RootScanMode = "auto" | "flat" | "categorized" | "recursive";
+/** VNDB 0..2 sexual score at or above which covers/screenshots are blurred. */
+export const EXPLICIT_SEXUAL_THRESHOLD = 0.8;
 
-export interface SkippedFolder {
-  path: string;
-  name: string;
-  parentFolder: string;
-  reason: string;
-}
-
-export interface Settings {
-  libraryRoots: string[];
-  rootModes?: Record<string, RootScanMode>;
-  ignoredFolders?: string[];
-  localeEmulatorPath?: string;
-  tileSize?: number;
-  detailWidth?: number;
-  /** Categories created by hand that may have no games yet. */
-  extraCategories?: string[];
-  /** Saved sidebar order of category names. */
-  categoryOrder?: string[];
-  /** Grid order: "title" (default), "score", "released", "length", "developer", "recent". */
-  sortBy?: string;
-  /** Touch mode: sidebar becomes a slide-out drawer with a hamburger toggle. */
-  touchMode?: boolean;
-  theme?: string;
-  backgroundMode?: "none" | "dynamic" | "static";
-  backgroundImage?: string | null;
-  backgroundBlur?: number;
-  backgroundOpacity?: number;
-  lastScan?: number;
-}
-
-export interface VndbMatch {
-  id: string;
-  title: string;
-  alttitle: string | null;
-  coverUrl: string | null;
-  released: string | null;
-  developer: string | null;
-  rating: number | null;
-  votecount: number | null;
-  lengthMinutes: number | null;
-  description: string | null;
-  tags: string[];
-  score: number;
-}
-
-export interface FetchOneResult {
-  game: Game | null;
-  match: VndbMatch | null;
-}
-
-export interface RenamePlan {
-  gameId: string;
-  currentFolder: string;
-  proposedFolder: string;
-  reason?: string;
-}
-
-export interface MetadataResult {
-  id: string;
-  title: string;
-  matched: VndbMatch | null;
-}
-
-export interface State {
-  settings: Settings;
-  games: Game[];
-  offlineRoots?: string[];
-  skippedFolders?: SkippedFolder[];
-  addedCount?: number;
-  addedRoot?: string;
+export function isCoverBlurred(game: Pick<Game, "ageRating" | "vndb">, blur18Plus?: boolean): boolean {
+  if (!blur18Plus) return false;
+  const sexual = game.vndb?.imageSexual;
+  if (typeof sexual === "number") return sexual >= EXPLICIT_SEXUAL_THRESHOLD;
+  return game.ageRating === "18+";
 }
 
 declare global {

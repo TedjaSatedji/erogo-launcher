@@ -6,6 +6,10 @@
  * The caller applies it and re-scans.
  */
 
+import type { RenamePlan } from "./types";
+
+export type { RenamePlan };
+
 /** Characters Windows forbids in a file/folder name. */
 const ILLEGAL = /[<>:"/\\|?*\x00-\x1f]/g;
 
@@ -14,14 +18,6 @@ const RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
 
 /** Leaves room for the path; Windows caps a component at 255. */
 const MAX_LEN = 120;
-
-export interface RenamePlan {
-  gameId: string;
-  currentFolder: string;
-  proposedFolder: string;
-  /** Refused renames still appear in the plan so the UI can explain why. */
-  reason?: string;
-}
 
 /** Makes a title safe to use as a folder name. */
 export function sanitizeFolderName(title: string): string {

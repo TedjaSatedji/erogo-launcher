@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import type { Game } from "../types";
 import { formatPlaytime } from "../types";
-import { relativeTime } from "./DetailPanel";
+import { relativeTime } from "../lib/format";
 
 interface Props {
   games: Game[];

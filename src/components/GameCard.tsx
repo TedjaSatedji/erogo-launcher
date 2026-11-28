@@ -1,5 +1,5 @@
 import type { Game } from "../types";
-import { formatPlaytime, thumbSrc } from "../types";
+import { formatPlaytime, isCoverBlurred, thumbSrc } from "../types";
 
 interface Props {
   game: Game;
@@ -7,6 +7,7 @@ interface Props {
   sortBy: string;
   playing?: boolean;
   focused?: boolean;
+  blur18Plus?: boolean;
   onSelect: () => void;
   onContextMenu?: (e: React.MouseEvent) => void;
 }
@@ -68,7 +69,8 @@ export function routeBadge(game: Game) {
   );
 }
 
-export function GameCard({ game, sortBy, playing, focused, onSelect, onContextMenu }: Props) {
+export function GameCard({ game, sortBy, playing, focused, blur18Plus, onSelect, onContextMenu }: Props) {
+  const blurred = isCoverBlurred(game, blur18Plus);
   return (
     <button
       className={`card ${focused ? "focused" : ""}`}
@@ -78,7 +80,13 @@ export function GameCard({ game, sortBy, playing, focused, onSelect, onContextMe
     >
       <div className="cover">
         {game.cover ? (
-          <img src={thumbSrc(game.cover)} alt="" loading="lazy" decoding="async" />
+          <img
+            className={blurred ? "cover-blurred" : undefined}
+            src={thumbSrc(game.cover)}
+            alt=""
+            loading="lazy"
+            decoding="async"
+          />
         ) : (
           // Same box as a real cover; the title itself stands in for the art.
           <div className="cover-placeholder">

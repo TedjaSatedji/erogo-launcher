@@ -2,7 +2,24 @@
   "name": "eroge-launcher",
   "version": "1.0.0",
   "private": true,
-  "description": "Erogo! Launcher",
+  "description": "Erogo! Launcher — a Windows desktop launcher for local visual novel libraries.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/TedjaSatedji/erogo-launcher.git"
+  },
+  "homepage": "https://github.com/TedjaSatedji/erogo-launcher#readme",
+  "bugs": {
+    "url": "https://github.com/TedjaSatedji/erogo-launcher/issues"
+  },
+  "keywords": [
+    "visual-novel",
+    "eroge",
+    "launcher",
+    "vndb",
+    "electron",
+    "windows"
+  ],
   "main": "dist-electron/main.js",
   "scripts": {
     "dev": "concurrently -k \"vite\" \"tsc -p tsconfig.electron.json -w --preserveWatchOutput\" \"wait-on tcp:5173 dist-electron/main.js && set NODE_ENV=development&& electron .\"",
@@ -10,7 +27,7 @@
     "start": "npm run build && electron .",
     "package": "npm run build && electron-builder --win",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.electron.json",
-    "test": "node --test tests/pick.test.mjs tests/vndb.test.mjs tests/rename.test.mjs tests/hide.test.mjs tests/locale.test.mjs tests/category.test.mjs tests/backfill.test.mjs tests/rename-id.test.mjs tests/thumb.test.mjs tests/scan-cache.test.mjs tests/routes.test.mjs tests/playtime.test.mjs"
+    "test": "node --test tests/pick.test.mjs tests/vndb.test.mjs tests/rename.test.mjs tests/hide.test.mjs tests/locale.test.mjs tests/category.test.mjs tests/rename-id.test.mjs tests/thumb.test.mjs tests/scan-cache.test.mjs tests/routes.test.mjs tests/playtime.test.mjs tests/covers.test.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
@@ -40,7 +57,8 @@
     "win": {
       "icon": "build/icon.ico",
       "target": [
-        "nsis"
+        "nsis",
+        "portable"
       ]
     },
     "nsis": {
@@ -49,7 +67,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Erogo! Launcher"
+      "shortcutName": "Erogo! Launcher",
+      "include": "build/installer.nsh"
     },
     "directories": {
       "output": "release"

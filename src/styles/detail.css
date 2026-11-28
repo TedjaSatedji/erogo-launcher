@@ -1,0 +1,235 @@
+/* ---------- detail panel ---------- */
+.scrim {
+  position: fixed;
+  inset: 0;
+  background: #00000066;
+  backdrop-filter: blur(2px);
+  z-index: 10;
+}
+
+.detail {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 380px;
+  background: var(--bg-elev);
+  border-left: 1px solid var(--line);
+  z-index: 11;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  animation: slideIn 0.2s ease;
+}
+@keyframes slideIn { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.detail-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  background: #00000055;
+  border: none;
+  color: var(--text-dim);
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  font-size: 14px;
+  z-index: 2;
+}
+.detail-close:hover { color: var(--text); background: #ffffff14; }
+
+.detail-cover {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  max-height: 320px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  cursor: default;
+  flex-shrink: 0;
+  background: var(--bg-card);
+}
+.detail-cover > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+.cover-hint {
+  position: absolute;
+  inset: auto 0 0 0;
+  text-align: center;
+  font-size: 12px;
+  padding: 8px;
+  background: linear-gradient(transparent, #000000cc);
+  color: var(--text);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.detail-cover:hover .cover-hint { opacity: 1; }
+
+.detail-title-input {
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 19px;
+  font-weight: 700;
+  padding: 6px 8px;
+  margin: 0 -8px;
+  width: calc(100% + 16px);
+}
+.detail-title-input:hover { border-color: var(--line); }
+.detail-title-input:focus { outline: none; border-color: var(--accent); background: var(--bg-card); }
+
+/* Category shown as a quiet chip under the title; editing happens further down. */
+.detail-cat-inline {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: -8px;
+}
+.detail-cat-value {
+  font-size: 12px;
+  color: var(--accent);
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+.detail-cat-custom {
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-dim);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 1px 6px;
+}
+
+.cat-input {
+  flex: 1;
+  min-width: 0;
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 12px;
+  padding: 6px 9px;
+  outline: none;
+}
+.cat-input:focus { border-color: var(--accent); }
+select.cat-input { appearance: auto; cursor: default; }
+.cat-hint { font-size: 11px; color: var(--text-dim); line-height: 1.4; }
+
+.detail-actions { display: flex; gap: 8px; }
+.detail-actions .btn { flex: 1; }
+
+.detail-file { display: flex; flex-direction: column; gap: 6px; }
+.detail-file label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-dim); }
+.file-row { display: flex; align-items: center; gap: 8px; }
+.file-row code {
+  flex: 1;
+  font-size: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 9px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl;
+  text-align: left;
+}
+.rename-error { color: #e08a6a; font-size: 11.5px; line-height: 1.4; }
+
+.detail-stats {
+  display: flex;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  /* No auto margin: .detail-danger owns the bottom of the panel. */
+}
+.detail-stats > div {
+  flex: 1;
+  background: var(--bg-card);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.detail-stats span { font-size: 11px; color: var(--text-dim); }
+.detail-stats strong { font-size: 15px; }
+
+/* ---------- locale banner ---------- */
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 24px;
+  background: #3a2a12;
+  border-bottom: 1px solid #6b4a1a;
+  color: #f0c88a;
+  font-size: 12.5px;
+}
+.banner .btn { margin-left: auto; }
+
+/* ---------- locale toggle ---------- */
+.toggle-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 11px 13px;
+  cursor: default;
+  font-size: 13px;
+}
+.toggle-row input { margin-top: 2px; accent-color: var(--accent); }
+.toggle-row span { display: flex; flex-direction: column; gap: 3px; }
+.toggle-row small { color: var(--text-dim); font-size: 11px; line-height: 1.4; }
+
+/* ---------- route checklist ---------- */
+.route-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 11px 13px;
+}
+.route-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; }
+.route-head small { color: var(--text-dim); font-size: 11px; font-variant-numeric: tabular-nums; }
+.route-row { display: flex; align-items: center; gap: 9px; font-size: 13px; }
+.route-row input { accent-color: var(--accent); margin: 0; }
+.route-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.route-name.done { color: var(--text-dim); text-decoration: line-through; }
+.route-del {
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  font-size: 16px;
+  line-height: 1;
+  padding: 0 2px;
+  cursor: pointer;
+}
+.route-del:hover { color: var(--danger, #f38ba8); }
+.route-add { display: flex; gap: 6px; }
+.route-add input {
+  flex: 1;
+  min-width: 0;
+  background: var(--bg-deep, #00000040);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  padding: 6px 9px;
+}
+.route-guess { align-self: flex-start; }
+.route-note { color: var(--text-dim); font-size: 11px; }

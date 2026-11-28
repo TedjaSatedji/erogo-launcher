@@ -33,6 +33,7 @@ const api = {
   setTileSize: (size: number) => ipcRenderer.invoke("settings:set-tile-size", size),
   setDetailWidth: (width: number) => ipcRenderer.invoke("settings:set-detail-width", width),
   setTouchMode: (on: boolean) => ipcRenderer.invoke("settings:set-touch-mode", on),
+  setBlur18Plus: (on: boolean) => ipcRenderer.invoke("settings:set-blur-18-plus", on),
   setTheme: (theme: string) => ipcRenderer.invoke("settings:set-theme", theme),
   setBackgroundMode: (mode: "none" | "dynamic" | "static") =>
     ipcRenderer.invoke("settings:set-background-mode", mode),
@@ -43,6 +44,8 @@ const api = {
   getActiveSessions: () => ipcRenderer.invoke("playtime:get-active"),
   setStatus: (id: string, status: string | null) => ipcRenderer.invoke("game:set-status", id, status),
   setRating: (id: string, rating: number | null) => ipcRenderer.invoke("game:set-rating", id, rating),
+  setAgeRating: (id: string, ageRating: string | null) =>
+    ipcRenderer.invoke("game:set-age-rating", id, ageRating),
   setNotes: (id: string, notes: string) => ipcRenderer.invoke("game:set-notes", id, notes),
   pickSave: (id: string) => ipcRenderer.invoke("game:pick-save", id),
   openSave: (id: string) => ipcRenderer.invoke("game:open-save", id),
@@ -59,7 +62,6 @@ const api = {
     ipcRenderer.invoke("metadata:apply", id, match, newTitle),
   fetchOne: (id: string) => ipcRenderer.invoke("metadata:fetch-one", id),
   fetchDetails: (id: string) => ipcRenderer.invoke("metadata:details", id),
-  backfill: () => ipcRenderer.invoke("metadata:backfill"),
   searchVndb: (term: string) => ipcRenderer.invoke("metadata:search", term),
   renamePreview: () => ipcRenderer.invoke("rename:preview"),
   renameApply: (ids: string[]) => ipcRenderer.invoke("rename:apply", ids),

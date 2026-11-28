@@ -2,15 +2,29 @@ import { promises as fs } from "node:fs";
 import type { Dirent } from "node:fs";
 import path from "node:path";
 import { chooseExe, isJunkDir, isLaunchableFile, titleFromFolder, type ExeCandidate } from "./pick";
+import type {
+  AgeRating,
+  EntryCache,
+  Game,
+  RootCache,
+  RootScanMode,
+  ScanCache,
+  SkippedFolder,
+  VndbDetails,
+  VndbRelation,
+  VndbScreenshot,
+} from "./types";
 
-export type RootScanMode = "auto" | "flat" | "categorized" | "recursive";
-
-export interface SkippedFolder {
-  path: string;
-  name: string;
-  parentFolder: string;
-  reason: string;
-}
+export type {
+  AgeRating,
+  Game,
+  RootScanMode,
+  ScanCache,
+  SkippedFolder,
+  VndbDetails,
+  VndbRelation,
+  VndbScreenshot,
+};
 
 export interface ScanOptions {
   rootModes?: Record<string, RootScanMode>;
@@ -25,94 +39,7 @@ export interface ScanResult {
   skipped: SkippedFolder[];
 }
 
-export interface Game {
-  id: string;
-  title: string;
-  /** Absolute path to the exe to launch. */
-  exe: string;
-  workdir: string;
-  /** "scan" when auto-picked, "custom" when chosen manually via Change exe. */
-  exeSource?: "scan" | "custom";
-  /** Folder directly above the game on disk, e.g. "HQ Eroge". Read-only truth. */
-  parentFolder: string;
-  /** Label to browse by. Defaults to parentFolder, editable by the user. */
-  category: string;
-  /** Whether `category` came from the folder layout or was set by hand. */
-  categorySource: "folder" | "custom";
-  folder: string;
-  /** Relative path inside the library, for display and stable ids. */
-  rel: string;
-  cover?: string | null;
-  favorite?: boolean;
-  lastPlayed?: number | null;
-  playCount?: number;
-  /** Accumulated playtime in whole seconds across tracked sessions. */
-  playtimeSeconds?: number;
-  /** Completion status set by the user. */
-  status?: "playing" | "completed" | "on_hold" | "dropped" | null;
-  /** Personal 1-10 score. */
-  personalRating?: number | null;
-  /** Free-form user notes. */
-  notes?: string;
-  /** Linked save-data folder on disk. */
-  savePath?: string | null;
-  /** Launch through Locale Emulator (needed by many Japanese-only engines). */
-  useLocale?: boolean;
-  /** Hidden from the grid. Never touches the folder on disk. */
-  hidden?: boolean;
-  /** Keeps a played game off the Continue playing shelf, without hiding it from the grid. */
-  hideFromRecent?: boolean;
-  /** A hand-kept checklist of routes. Free text; VNDB only ever suggests. */
-  routes?: { name: string; done: boolean }[];
-  /** VNDB id (v123) once metadata was applied, for re-fetching later. */
-  vndbId?: string | null;
-  /** Cached VNDB details, so the panel needs no network round-trip. */
-  vndb?: VndbDetails | null;
-}
-
-export interface VndbDetails {
-  title: string;
-  alttitle: string | null;
-  released: string | null;
-  developer: string | null;
-  rating: number | null;
-  votecount: number | null;
-  lengthMinutes: number | null;
-  description: string | null;
-  tags: string[];
-}
-
 const MAX_EXE_DEPTH = 3; // games live at root; a few are one or two levels down
-
-/**
- * What a previous scan saw, so the next one can skip folders whose mtime has
- * not moved. Advisory only: anything doubtful falls back to a full walk.
- */
-export interface ScanCache {
-  /** Keyed by root path. */
-  roots: Record<string, RootCache>;
-}
-
-interface RootCache {
-  mtimeMs: number;
-  /** Keyed by first-level folder name (a category, or a flat game). */
-  entries: Record<string, EntryCache>;
-}
-
-interface EntryCache {
-  /** Games found in this folder, so an unchanged folder can be replayed whole. */
-  games: Game[];
-  /** Skipped folders found in this entry, so cached replays preserve them. */
-  skipped?: SkippedFolder[];
-  /** Folder mtime when it was walked; a newer mtime means it changed. */
-  mtimeMs: number;
-  /** When the walk happened; the settle window is measured from here. */
-  scannedAt: number;
-  /** Scan mode active when this entry was cached. */
-  mode?: RootScanMode;
-  /** Direct child folder mtimes so NTFS nested additions/removals invalidate cache. */
-  childMtimes?: Record<string, number>;
-}
 
 const MAX_RECURSIVE_DEPTH = 4;
 

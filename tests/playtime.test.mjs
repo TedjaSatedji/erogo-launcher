@@ -196,6 +196,7 @@ test("status, personalRating, notes, and savePath survive mergeStore", () => {
       folder: "Game Six",
       status: "completed",
       personalRating: 9,
+      ageRating: "18+",
       notes: "Great true route",
       savePath: "C:\\Saves\\GameSix",
     },
@@ -203,6 +204,7 @@ test("status, personalRating, notes, and savePath survive mergeStore", () => {
   const merged = mergeStore([{ id: "g6", folder: "Game Six" }], previous);
   assert.equal(merged[0].status, "completed");
   assert.equal(merged[0].personalRating, 9);
+  assert.equal(merged[0].ageRating, "18+");
   assert.equal(merged[0].notes, "Great true route");
   assert.equal(merged[0].savePath, "C:\\Saves\\GameSix");
 });

@@ -4,22 +4,9 @@
  * is left for the user to review: a wrong cover is worse than no cover.
  */
 
-export interface VndbMatch {
-  id: string;
-  title: string;
-  alttitle: string | null;
-  coverUrl: string | null;
-  released: string | null;
-  developer: string | null;
-  /** 1-10 community average, or null when unrated. */
-  rating: number | null;
-  votecount: number | null;
-  /** Play length in minutes, when enough voters reported it. */
-  lengthMinutes: number | null;
-  description: string | null;
-  tags: string[];
-  score: number;
-}
+import type { AgeRating, VndbMatch, VndbRelation, VndbScreenshot } from "./types";
+
+export type { VndbMatch };
 
 interface VndbResult {
   id: string;
@@ -38,13 +25,25 @@ interface VndbResult {
   length_minutes?: number | null;
   description?: string | null;
   tags?: { name: string; rating?: number | null; category?: string | null; spoiler?: number | null }[];
+  relations?: {
+    id: string;
+    title?: string | null;
+    relation?: string | null;
+    relation_official?: boolean | null;
+  }[];
+  screenshots?: {
+    url?: string | null;
+    thumbnail?: string | null;
+    sexual?: number | null;
+    violence?: number | null;
+  }[];
 }
 
 const API = "https://api.vndb.org/kana/vn";
 
 /** Fields fetched for every lookup; kept in one place so paths cannot drift. */
 const FIELDS =
-  "id,title,alttitle,image.url,image.sexual,image.dims,released,developers.name,rating,votecount,length_minutes,description,tags.name,tags.rating,tags.category,tags.spoiler";
+  "id,title,alttitle,image.url,image.sexual,image.dims,released,developers.name,rating,votecount,length_minutes,description,tags.name,tags.rating,tags.category,tags.spoiler,relations.id,relations.title,relations.relation,relations.relation_official,screenshots.url,screenshots.thumbnail,screenshots.sexual,screenshots.violence";
 
 /** Strips the noise that scene folder names carry and VNDB titles never have. */
 export function normalizeTitle(s: string): string {
@@ -131,6 +130,9 @@ export async function lookupGame(folderTitle: string): Promise<VndbMatch | null>
       best = toMatch(r, score);
     }
   }
+  if (best && best.score >= CONFIDENT) {
+    best.ageRating = await fetchAgeRating(best.id);
+  }
   return best;
 }
 
@@ -147,8 +149,48 @@ function toMatch(r: VndbResult, score: number): VndbMatch {
     lengthMinutes: r.length_minutes ?? null,
     description: summary(r.description),
     tags: topTags(r.tags),
+    ageRating: null,
+    imageSexual: r.image?.sexual ?? null,
+    relations: officialRelations(r.relations),
+    screenshots: pickScreenshots(r.screenshots),
     score,
   };
+}
+
+/** Keeps up to 10 HTTPS VNDB screenshots, sorted cleanest-first so previews lead SFW. */
+export function pickScreenshots(shots: VndbResult["screenshots"]): VndbScreenshot[] {
+  if (!shots) return [];
+  return shots
+    .filter((s): s is { url: string; thumbnail?: string | null; sexual?: number | null; violence?: number | null } =>
+      typeof s.url === "string" && s.url.startsWith("https://"),
+    )
+    .map((s) => ({
+      url: s.url,
+      thumbnail:
+        typeof s.thumbnail === "string" && s.thumbnail.startsWith("https://")
+          ? s.thumbnail
+          : s.url,
+      sexual: typeof s.sexual === "number" ? s.sexual : 0,
+      violence: typeof s.violence === "number" ? s.violence : 0,
+    }))
+    .sort((a, b) => a.sexual - b.sexual || a.violence - b.violence)
+    .slice(0, 10);
+}
+
+/** Keeps official VNDB relations, deduplicated by id. */
+export function officialRelations(relations: VndbResult["relations"]): VndbRelation[] {
+  if (!relations) return [];
+  const out: VndbRelation[] = [];
+  const seen = new Set<string>();
+  for (const rel of relations) {
+    if (rel.relation_official === false) continue;
+    const title = rel.title?.trim();
+    const relation = rel.relation?.trim();
+    if (!rel.id || !title || !relation || seen.has(rel.id)) continue;
+    seen.add(rel.id);
+    out.push({ id: rel.id, title, relation });
+  }
+  return out;
 }
 
 /** VNDB descriptions are BBCode; keep the first sentence or two as plain text. */
@@ -252,6 +294,46 @@ interface CharacterResult {
   vns?: { id: string; role?: string }[];
 }
 
+/** Maps a VNDB release minage integer (0..18) to standard age-rating tiers. */
+export function minAgeToRating(minage: number | null | undefined): AgeRating | null {
+  if (minage == null || !Number.isFinite(minage) || minage < 0) return null;
+  if (minage >= 18) return "18+";
+  if (minage >= 17) return "17+";
+  if (minage >= 15) return "15+";
+  if (minage >= 12) return "12+";
+  return "all";
+}
+
+/**
+ * Queries VNDB releases for a VN and returns the highest minimum age across
+ * its releases so an 18+ PC title with an all-ages console port stays 18+.
+ */
+export async function fetchAgeRating(vndbId: string): Promise<AgeRating | null> {
+  if (!/^v\d+$/.test(vndbId)) return null;
+  try {
+    const res = await fetch("https://api.vndb.org/kana/release", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        filters: ["vn", "=", ["id", "=", vndbId]],
+        fields: "minage",
+        results: 50,
+      }),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { results?: { minage?: number | null }[] };
+    let maxAge: number | null = null;
+    for (const rel of data.results ?? []) {
+      if (typeof rel.minage === "number" && rel.minage >= 0) {
+        maxAge = maxAge == null ? rel.minage : Math.max(maxAge, rel.minage);
+      }
+    }
+    return minAgeToRating(maxAge);
+  } catch {
+    return null;
+  }
+}
+
 /** Direct lookup by id, used to backfill details for already-matched games. */
 export async function lookupById(vndbId: string): Promise<VndbMatch | null> {
   try {
@@ -267,7 +349,10 @@ export async function lookupById(vndbId: string): Promise<VndbMatch | null> {
     if (!res.ok) return null;
     const json = (await res.json()) as { results?: VndbResult[] };
     const r = json.results?.[0];
-    return r ? toMatch(r, 1) : null;
+    if (!r) return null;
+    const match = toMatch(r, 1);
+    match.ageRating = await fetchAgeRating(r.id);
+    return match;
   } catch {
     return null;
   }

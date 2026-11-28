@@ -8,7 +8,13 @@ export type QuickFilter =
   | "playing"
   | "completed"
   | "on_hold"
-  | "dropped";
+  | "dropped"
+  | "age:all"
+  | "age:12+"
+  | "age:15+"
+  | "age:17+"
+  | "age:18+"
+  | "age:unrated";
 
 interface Props {
   games: Game[];
@@ -28,6 +34,15 @@ const QUICK_FILTERS: [QuickFilter, string][] = [
   ["completed", "Completed"],
   ["on_hold", "On Hold"],
   ["dropped", "Dropped"],
+];
+
+const AGE_FILTERS: [QuickFilter, string][] = [
+  ["age:all", "All Ages"],
+  ["age:12+", "12+"],
+  ["age:15+", "15+"],
+  ["age:17+", "17+"],
+  ["age:18+", "18+"],
+  ["age:unrated", "Unrated"],
 ];
 
 const SORTS = [
@@ -68,6 +83,13 @@ export function Filters({
             {label}
           </option>
         ))}
+        <optgroup label="Age Rating">
+          {AGE_FILTERS.map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </optgroup>
       </select>
 
       <label className="filter-label">Sort</label>

@@ -1,0 +1,384 @@
+/* ---------- UI themes ---------- */
+:root[data-theme="sakura"] {
+  --bg: #130f18;
+  --bg-elev: #1b1523;
+  --bg-card: #231c2e;
+  --line: #342a44;
+  --text: #f7f2fa;
+  --text-dim: #b7a9c9;
+  --accent: #f082ac;
+  --accent-soft: #f082ac26;
+}
+
+:root[data-theme="ocean"] {
+  --bg: #0b1019;
+  --bg-elev: #121926;
+  --bg-card: #182233;
+  --line: #25344d;
+  --text: #eef4fc;
+  --text-dim: #9ab0cc;
+  --accent: #4ea1ff;
+  --accent-soft: #4ea1ff24;
+}
+
+:root[data-theme="emerald"] {
+  --bg: #0c1310;
+  --bg-elev: #131e19;
+  --bg-card: #192721;
+  --line: #273c32;
+  --text: #eef7f2;
+  --text-dim: #9ec0af;
+  --accent: #45c486;
+  --accent-soft: #45c48624;
+}
+
+:root[data-theme="amber"] {
+  --bg: #120f0c;
+  --bg-elev: #1c1713;
+  --bg-card: #241e18;
+  --line: #382e25;
+  --text: #faf5ef;
+  --text-dim: #bfb0a0;
+  --accent: #e69c45;
+  --accent-soft: #e69c4524;
+}
+
+:root[data-theme="oled"] {
+  --bg: #000000;
+  --bg-elev: #0a0a0d;
+  --bg-card: #121218;
+  --line: #24242f;
+  --text: #f5f5fa;
+  --text-dim: #9e9eb5;
+  --accent: #e0567a;
+  --accent-soft: #e0567a24;
+}
+
+:root[data-theme="light"] {
+  --bg: #f4f3f7;
+  --bg-elev: #ffffff;
+  --bg-card: #eae8f0;
+  --line: #d4d0e0;
+  --text: #1b1a24;
+  --text-dim: #5d5a6e;
+  --accent: #d43d67;
+  --accent-soft: #d43d671c;
+}
+
+:root[data-theme="cyberpunk"] {
+  --bg: #0b0914;
+  --bg-elev: #131022;
+  --bg-card: #1b1630;
+  --line: #322854;
+  --text: #f2efff;
+  --text-dim: #a59ad1;
+  --accent: #00e5ff;
+  --accent-soft: #00e5ff24;
+}
+
+:root[data-theme="crimson"] {
+  --bg: #110a0c;
+  --bg-elev: #1b1013;
+  --bg-card: #24161a;
+  --line: #3c232a;
+  --text: #faf0f2;
+  --text-dim: #c29ea7;
+  --accent: #ff3b5c;
+  --accent-soft: #ff3b5c26;
+}
+
+:root[data-theme="lavender"] {
+  --bg: #14121d;
+  --bg-elev: #1c1929;
+  --bg-card: #252136;
+  --line: #383252;
+  --text: #f4f1fc;
+  --text-dim: #b2abd1;
+  --accent: #a78bfa;
+  --accent-soft: #a78bfa26;
+}
+
+:root[data-theme="nord"] {
+  --bg: #1b2029;
+  --bg-elev: #232934;
+  --bg-card: #2c3340;
+  --line: #3d4759;
+  --text: #eceff4;
+  --text-dim: #a6b2c6;
+  --accent: #88c0d0;
+  --accent-soft: #88c0d026;
+}
+
+:root[data-theme="dracula"] {
+  --bg: #161722;
+  --bg-elev: #1f202e;
+  --bg-card: #282a3a;
+  --line: #3d4057;
+  --text: #f8f8f2;
+  --text-dim: #9ea4c4;
+  --accent: #bd93f9;
+  --accent-soft: #bd93f926;
+}
+
+:root[data-theme="matcha"] {
+  --bg: #111510;
+  --bg-elev: #191f17;
+  --bg-card: #222a1f;
+  --line: #354230;
+  --text: #f3f7ef;
+  --text-dim: #aab89f;
+  --accent: #9ccc65;
+  --accent-soft: #9ccc6524;
+}
+
+:root[data-theme="sunset"] {
+  --bg: #160e14;
+  --bg-elev: #21151d;
+  --bg-card: #2b1c26;
+  --line: #452c3d;
+  --text: #fcf1f5;
+  --text-dim: #c9a3b3;
+  --accent: #ff7a59;
+  --accent-soft: #ff7a5926;
+}
+
+:root[data-theme="cream"] {
+  --bg: #f5efe6;
+  --bg-elev: #fcf8f2;
+  --bg-card: #ebe2d5;
+  --line: #d6cab8;
+  --text: #2b241d;
+  --text-dim: #6e6052;
+  --accent: #c85a32;
+  --accent-soft: #c85a321c;
+}
+
+/* ---------- blurred background layer ---------- */
+.app-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.app-bg-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(5px) saturate(1.15);
+  transform: scale(1.02);
+  opacity: 0.42;
+  transition: opacity 0.35s ease;
+}
+
+:root[data-theme="light"] .app-bg-img,
+:root[data-theme="cream"] .app-bg-img {
+  opacity: 0.28;
+}
+
+.app-bg-scrim {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 60% 25%, transparent 0%, color-mix(in srgb, var(--bg) 78%, transparent) 100%);
+}
+
+.app.has-bg .sidebar,
+.app.has-bg .content {
+  position: relative;
+  z-index: 1;
+}
+
+.app.has-bg .sidebar {
+  background: color-mix(in srgb, var(--bg-elev) 78%, transparent);
+  backdrop-filter: blur(14px);
+}
+
+.app.has-bg .topbar {
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.app.has-bg .detail {
+  background: color-mix(in srgb, var(--bg-elev) 86%, transparent);
+  backdrop-filter: blur(16px);
+}
+
+.app.has-bg .stat-card,
+.app.has-bg .settings-row {
+  background: color-mix(in srgb, var(--bg-card) 80%, transparent);
+}
+
+/* ---------- appearance settings ---------- */
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.theme-chip {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 11px;
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 12.5px;
+  text-align: left;
+}
+
+.theme-chip:hover {
+  border-color: var(--text-dim);
+}
+
+.theme-chip.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.theme-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 2px solid var(--line);
+}
+
+.seg-group {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin-top: 10px;
+}
+
+.seg-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12.5px;
+}
+
+.seg-btn:hover {
+  color: var(--text);
+}
+
+.seg-btn.active {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.bg-static-row {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.bg-thumb-preview {
+  width: 56px;
+  height: 34px;
+  border-radius: 6px;
+  object-fit: cover;
+  border: 1px solid var(--line);
+}
+
+/* ---------- live playing badge & keyboard/gamepad focus ---------- */
+.playing-badge {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  box-shadow: 0 2px 8px #00000080;
+}
+
+.card.focused .cover {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent), 0 10px 28px -8px #000000aa;
+}
+
+/* ---------- background sliders ---------- */
+.bg-sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  max-width: 340px;
+}
+
+.bg-slider-row {
+  display: grid;
+  grid-template-columns: 62px 1fr 44px;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--text-dim);
+}
+
+.bg-slider-row input[type="range"] {
+  accent-color: var(--accent);
+}
+
+.bg-slider-row code {
+  text-align: right;
+  font-size: 11.5px;
+  color: var(--text);
+}
+
+/* ---------- detail personal status, score, notes ---------- */
+.detail-personal {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.detail-personal-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.detail-personal-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--text-dim);
+}
+
+.detail-notes {
+  width: 100%;
+  resize: vertical;
+  min-height: 54px;
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 1.45;
+  padding: 8px 10px;
+  outline: none;
+}
+
+.detail-notes:focus {
+  border-color: var(--accent);
+}

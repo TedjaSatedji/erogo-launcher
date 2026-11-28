@@ -1,0 +1,231 @@
+/* ---------- content ---------- */
+.content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--line);
+}
+.search {
+  flex: 1;
+  max-width: 420px;
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 9px 13px;
+  font-size: 13px;
+  outline: none;
+}
+.search:focus { border-color: var(--accent); }
+.search::placeholder { color: var(--text-dim); }
+/* Sort picker in the topbar; developer/tag lookup lives in the search box. */
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.filter-label {
+  font-size: 11px;
+  color: var(--text-dim);
+}
+.filter-select {
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--text);
+  font-size: 12px;
+  padding: 6px 8px;
+  outline: none;
+}
+.filter-select:focus { border-color: var(--accent); }
+
+.result-count { font-size: 12px; color: var(--text-dim); margin-left: auto; }
+
+/* Tile size slider, in the sidebar footer. */
+.tile-size {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px 4px;
+  flex-shrink: 0;
+}
+.tile-size-label {
+  font-size: 10.5px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+.tile-size input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  height: 4px;
+  appearance: none;
+  background: var(--line);
+  border-radius: 99px;
+  outline: none;
+  cursor: default;
+}
+.tile-size input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: default;
+}
+
+/* Scrolls the shelf and grid together, so the shelf scrolls away.
+   min-height:0 lets this flex child actually shrink and scroll instead of
+   overflowing the column. */
+.content-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 40px;
+}
+
+.grid {
+  display: grid;
+  /* Column width comes from the tile-size slider (inline style). */
+  gap: 16px 14px;
+  padding: 20px 24px 0;
+  align-items: stretch;
+}
+
+/* ---------- card ---------- */
+.card {
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  transition: transform 0.14s;
+}
+.card:hover { transform: translateY(-3px); }
+
+/* Portrait poster: the convention for a game shelf, and it reads as art even empty. */
+.cover {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  width: 100%;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  transition: border-color 0.14s, box-shadow 0.14s;
+}
+.card:hover .cover {
+  border-color: var(--accent);
+  box-shadow: 0 10px 28px -8px #000000aa;
+}
+/* Absolutely positioned so a source image of any aspect ratio cannot grow the box. */
+.cover > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+
+.cover-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  background:
+    radial-gradient(circle at 30% 20%, #3a3a5c 0%, transparent 65%),
+    linear-gradient(150deg, #2b2b44, #191922);
+  color: #b9b9d8;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+  letter-spacing: 0.2px;
+  overflow: hidden;
+  word-break: break-word;
+}
+.cover-placeholder span {
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.cover-placeholder.large { font-size: 22px; padding: 24px; }
+.cover-placeholder.large span { -webkit-line-clamp: 10; }
+
+.fav-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  color: #ffcf5c;
+  background: #00000099;
+  border-radius: 999px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+}
+
+/* Sits opposite the favourite star so the two never collide. */
+.route-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  color: #cdd6f4;
+  background: #00000099;
+  border-radius: 999px;
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+.route-badge.done { color: var(--success, #7bd88f); }
+
+.card-meta { padding: 0 2px; }.card-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  /* Reserve both lines so the category label aligns across a row. */
+  min-height: calc(2 * 1.35em);
+}
+.card-sub { font-size: 11px; color: var(--text-dim); margin-top: 3px; }
+
+/* ---------- empty ---------- */
+.empty {
+  margin: auto;
+  text-align: center;
+  max-width: 380px;
+  color: var(--text-dim);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.empty h2 { color: var(--text); margin: 0; font-size: 20px; }
+.empty p { margin: 0; line-height: 1.6; }
+.empty .btn { margin-top: 6px; padding: 10px 22px; }

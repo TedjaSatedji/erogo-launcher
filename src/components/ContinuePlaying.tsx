@@ -1,10 +1,12 @@
 import type { Game } from "../types";
-import { formatPlaytime, thumbSrc } from "../types";
+import { formatPlaytime, isCoverBlurred, thumbSrc } from "../types";
+import { timeAgo } from "../lib/format";
 import { favBadge, routeBadge } from "./GameCard";
 
 interface Props {
   games: Game[];
   activeSessions: Record<string, number>;
+  blur18Plus?: boolean;
   onSelect: (game: Game) => void;
   onLaunch: (game: Game) => void;
   onContextMenu?: (game: Game, e: React.MouseEvent) => void;
@@ -16,7 +18,7 @@ interface Props {
  * "Continue playing" page: everything you have played, newest first.
  * One click on Resume relaunches, which is the whole point on a stream.
  */
-export function ContinuePlaying({ games, activeSessions, onSelect, onLaunch, onContextMenu, tileSize }: Props) {
+export function ContinuePlaying({ games, activeSessions, blur18Plus, onSelect, onLaunch, onContextMenu, tileSize }: Props) {
   const recent = games
     .filter((g) => !g.hidden && !g.hideFromRecent && g.lastPlayed)
     .sort((a, b) => (b.lastPlayed ?? 0) - (a.lastPlayed ?? 0));
@@ -46,12 +48,23 @@ export function ContinuePlaying({ games, activeSessions, onSelect, onLaunch, onC
             }
           }}
         >
-          {lead.cover && <img className="recent-hero-bg" src={lead.cover} alt="" aria-hidden="true" />}
+          {lead.cover && (
+            <img
+              className={`recent-hero-bg${isCoverBlurred(lead, blur18Plus) ? " cover-blurred" : ""}`}
+              src={lead.cover}
+              alt=""
+              aria-hidden="true"
+            />
+          )}
           <div className="recent-hero-scrim" aria-hidden="true" />
           <div className="recent-hero-content">
             <button className="recent-hero-cover" onClick={() => onSelect(lead)} title={lead.title}>
               {lead.cover ? (
-                <img src={thumbSrc(lead.cover)} alt="" />
+                <img
+                  className={isCoverBlurred(lead, blur18Plus) ? "cover-blurred" : undefined}
+                  src={thumbSrc(lead.cover)}
+                  alt=""
+                />
               ) : (
                 <div className="cover-placeholder">
                   <span>{lead.title}</span>
@@ -118,7 +131,13 @@ export function ContinuePlaying({ games, activeSessions, onSelect, onLaunch, onC
             >
               <button className="recent-art" onClick={() => onSelect(g)} title={g.title}>
                 {g.cover ? (
-                  <img src={thumbSrc(g.cover)} alt="" loading="lazy" decoding="async" />
+                  <img
+                    className={isCoverBlurred(g, blur18Plus) ? "cover-blurred" : undefined}
+                    src={thumbSrc(g.cover)}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                  />
                 ) : (
                   <div className="cover-placeholder">
                     <span>{g.title}</span>
@@ -150,16 +169,4 @@ export function ContinuePlaying({ games, activeSessions, onSelect, onLaunch, onC
       )}
     </div>
   );
-}
-
-/** Short relative labels suit a shelf better than "3 hours ago". */
-function timeAgo(ts: number): string {
-  const mins = Math.floor((Date.now() - ts) / 60000);
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins}m ago`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  if (days < 30) return `${days}d ago`;
-  return `${Math.floor(days / 30)}mo ago`;
 }

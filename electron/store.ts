@@ -1,51 +1,8 @@
 import { existsSync, promises as fs } from "node:fs";
 import path from "node:path";
-import type { Game, RootScanMode, SkippedFolder } from "./scan";
+import type { Game, Settings, Store } from "./types";
 
-export interface Settings {
-  /** One or more parent folders; each holds category folders or games. */
-  libraryRoots: string[];
-  /** Per-root scan mode; defaults to "auto" when omitted. */
-  rootModes?: Record<string, RootScanMode>;
-  /** Folder paths dismissed from the skipped-folders list. */
-  ignoredFolders?: string[];
-  /** Override path to LEProc.exe; empty means auto-detect. */
-  localeEmulatorPath?: string;
-  /** Min tile width in px for the game grid; persisted across restarts. */
-  tileSize?: number;
-  /** Docked right detail sidebar width in px (300-560). */
-  detailWidth?: number;
-  /** Categories you created that may have no games yet. */
-  extraCategories?: string[];
-  /** Saved sidebar order of category names. */
-  categoryOrder?: string[];
-  /** Grid order: "title" (default), "score", "released", "length", "developer", "recent". */
-  sortBy?: string;
-  /** Touch mode: sidebar becomes a slide-out drawer with a hamburger toggle. */
-  touchMode?: boolean;
-  /** UI color theme id (e.g. "rose", "sakura", "ocean", "light"). */
-  theme?: string;
-  /** Background layer mode: "none", "dynamic" (from game covers), or "static". */
-  backgroundMode?: "none" | "dynamic" | "static";
-  /** Protocol URL for a user-chosen static background image. */
-  backgroundImage?: string | null;
-  /** Blur radius in px (0-40) for the background image. */
-  backgroundBlur?: number;
-  /** Opacity percentage (10-85) for the background image. */
-  backgroundOpacity?: number;
-  /** Per-folder mtime cache so a rescan only walks what changed. */
-  scanCache?: import("./scan").ScanCache | null;
-  lastScan?: number;
-}
-
-export interface Store {
-  settings: Settings;
-  games: Game[];
-  /** Metadata/playtime for games from removed roots, so re-adding restores them. */
-  archivedGames?: Game[];
-  offlineRoots?: string[];
-  skippedFolders?: SkippedFolder[];
-}
+export type { Settings, Store };
 
 /** Metadata worth persisting across rescans; keyed by game id (hash of rel path). */
 const PRESERVED = [
@@ -59,6 +16,7 @@ const PRESERVED = [
   "playtimeSeconds",
   "status",
   "personalRating",
+  "ageRating",
   "notes",
   "savePath",
   "title",
@@ -92,6 +50,7 @@ export async function loadStore(file: string): Promise<Store> {
         categoryOrder: parsed.settings?.categoryOrder ?? [],
         sortBy: parsed.settings?.sortBy ?? "title",
         touchMode: parsed.settings?.touchMode ?? false,
+        blur18Plus: parsed.settings?.blur18Plus ?? false,
         theme: parsed.settings?.theme ?? "rose",
         backgroundMode: parsed.settings?.backgroundMode ?? "none",
         backgroundImage: parsed.settings?.backgroundImage ?? null,
@@ -207,6 +166,7 @@ export function hasUserMetadata(g: Game): boolean {
       g.favorite ||
       g.status ||
       g.personalRating != null ||
+      g.ageRating ||
       (g.notes && g.notes.trim()) ||
       g.savePath ||
       g.vndbId ||

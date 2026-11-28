@@ -1,122 +1,87 @@
 # Erogo! Launcher
 
-A Windows launcher for large local visual novel / eroge libraries.
+[![CI](https://github.com/TedjaSatedji/erogo-launcher/actions/workflows/ci.yml/badge.svg)](https://github.com/TedjaSatedji/erogo-launcher/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/TedjaSatedji/erogo-launcher?include_prereleases&label=release)](https://github.com/TedjaSatedji/erogo-launcher/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Platform: Windows](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6.svg)
 
-Point it at a folder and it turns it into a browsable shelf: covers pulled from
-VNDB, playtime tracking, favorites, status, ratings, stats. No account, no
-server, no upload — everything stays on your machine.
+A Windows desktop launcher for large local visual novel / eroge libraries.
 
-> **Windows only.** Built and tested on Windows 10/11. Linux/macOS users: see
-> [Running from source](#running-from-source), it may work but is untested.
+Point it at one or more folders and it turns them into a browsable shelf: covers pulled from [VNDB](https://vndb.org/), playtime tracking, route checklists, favorites, status, ratings, and stats. No account, no server, no upload — everything stays on your machine.
 
-## Screenshots
-
-<!-- Drop 2–3 PNGs in docs/ and point these at them. -->
-| Library | Detail |
-| --- | --- |
-| _add `docs/grid.png`_ | _add `docs/detail.png`_ |
-| Stats | Settings |
-| _add `docs/stats.png`_ | _add `docs/settings.png`_ |
+> **Windows only.** Built and tested on Windows 10/11. Linux/macOS users: see [Running from source](#running-from-source) — it may work, but is untested.
 
 ## Features
 
-- **Scans your folder tree.** One or more roots; each root holds category
-  folders, each category holds game folders. Exes are found up to 3 levels deep.
-- **Picks the right exe.** Junk is filtered out — crash handlers, uninstallers,
-  `Config.exe`, `patch.exe`, Unity/redist shims, Japanese `設定` helpers — and
-  the real game is chosen by name similarity, depth and file size.
-- **Launches correctly.** Games start with their own folder as the working
-  directory, which most VN engines need for assets and saves.
-- **Covers + metadata from VNDB.** Search by folder name, match, pull cover,
-  title, developer, release date, score, playtime estimate, tags, description.
-  Covers are downloaded locally, so the shelf works offline. A backfill pass
-  fills in details later without blocking the UI.
-- **Playtime tracking.** Per game, surviving rescans. Plus launch counts.
-- **Organise.** Favorites, status (unplayed / playing / completed / on hold /
-  dropped), personal rating, notes, custom categories, drag to recategorise,
-  hide without deleting.
-- **Japanese launch support.** Uses Locale Emulator when installed, so games
-  that refuse to run outside a JP locale just work.
-- **Stats view.** Total playtime, most played, most launched, by category,
-  hidden list.
-- **15 themes** and an optional background image with blur/opacity.
-- **Backup / restore** of the whole library file.
-- **A lot of UI for a launcher.** Grid, detail panel, stats, settings.
+- **Fast folder scanning.** Supports multiple library roots with per-root layout modes (categorised, flat, or recursive) and an mtime scan cache so rescans stay fast.
+- **Smart `.exe` selection.** Filters out junk (`unins000`, `UnityCrashHandler64`, `Config.exe`, `patch.exe`, redist shims, Japanese `設定` helpers) and scores the real game by folder-name similarity, depth, 64-bit preference, and file size. Manual exe overrides stick across rescans.
+- **Correct working directory.** Launches games with their own folder as the working directory, which most VN engines expect for assets and saves.
+- **VNDB integration & offline covers.** Match and pull covers, titles, developers, release dates, scores, playtime estimates, age-rating badges, tags, screenshots (with lightbox), related titles, and cast/routes. Covers are cached locally so the shelf works offline, with a batch metadata review modal and a safe folder-rename planner.
+- **Playtime & launch tracking.** Tracks per-game playtime and launch counts across rescans, including games launched through Locale Emulator.
+- **Organise your shelf.** Favorites, status (`unplayed` / `playing` / `completed` / `on hold` / `dropped`), personal ratings, notes, route checklists, custom categories with drag-and-drop reordering, and hiding without deleting.
+- **Japanese launch support.** Integrates with Locale Emulator when installed so games requiring a JP locale launch cleanly.
+- **Themes & navigation.** 15 color themes, dynamic or static blurred backgrounds, keyboard and gamepad grid navigation, touch-friendly mode, stats view, and single-file backup/restore.
 
 ## Install
 
-Grab the latest `Erogo! Launcher Setup x.y.z.exe` from
-[Releases](../../releases/latest) and run it. One-click portable `.exe` is
-also attached if you'd rather not install.
+Download the latest `Erogo! Launcher Setup x.y.z.exe` (or the one-click portable `.exe`) from [Releases](https://github.com/TedjaSatedji/erogo-launcher/releases/latest) and run it.
 
-The installer is **unsigned**, so Windows SmartScreen will say "Windows
-protected your PC". Click **More info → Run anyway**. If you don't trust a
-random download — fair, you shouldn't — read the source and build it yourself,
-it's a couple of minutes.
+The installer is **unsigned**, so Windows SmartScreen may show *"Windows protected your PC"*. Click **More info → Run anyway** — or read the source and build it yourself in a couple of minutes.
 
 ## Running from source
 
+Requires **Node.js 18+** (developed and tested on Node 22).
+
 ```bash
 npm install
-npm run dev      # Vite dev server + Electron, hot reload
+npm run dev      # Vite dev server + Electron with hot reload
 ```
 
 ```bash
-npm run build    # bundle renderer + compile electron/
-npm start        # build, then run
-npm run package  # build + NSIS installer into release/
+npm run typecheck # TypeScript check for renderer and Electron main
+npm run build     # Bundle renderer + compile electron/
+npm start         # Build, then launch Electron
+npm run package   # Build + package Windows NSIS & portable executables into release/
 ```
-
-Requires Node 18+ (developed on Node 22).
 
 ## How it finds your games
 
 Given a root like `D:\Games`:
 
-```
+```text
 D:\Games
   HQs\                 <- category (or a game, if it has an exe directly)
     Some VN\
       Some VN.exe      <- the game
     Another One\
       data\
-        AnotherOne.exe <- found at depth 2
+        AnotherOne.exe <- found inside nested subfolders
 ```
 
-- Anything with an `.exe` within 3 levels is a candidate game.
-- Unambiguous junk is dropped before scoring (`unins000`, `UnityCrashHandler64`,
-  `dxwebsetup`, `vcredist_x86`, `エンジン設定`, `*patch*`, checksum tools, ...).
-- The winner is scored on name similarity to the folder, how shallow it sits,
-  and file size, with a preference for the 64-bit build over `-32`.
-- If the guess is wrong, you can pick the exe for that game by hand and it
-  sticks across rescans.
-- Folders you never want to see can be ignored; folders with no game in them
-  are listed in Settings so you can see what was skipped and why.
+- Anything with an `.exe` within 3 levels (or arbitrary depth in recursive mode) is a candidate game.
+- Unambiguous junk is dropped before scoring (`unins000`, `UnityCrashHandler64`, `dxwebsetup`, `vcredist_x86`, `エンジン設定`, `*patch*`, checksum tools, etc.).
+- The winner is scored on name similarity to the folder, how shallow it sits, and file size, preferring 64-bit builds over `-32`.
+- If the guess is wrong, you can pick the `.exe` for that game by hand and it persists across rescans.
+- Folders you never want to see can be ignored; skipped folders are listed in Settings with the reason they were skipped.
 
 ## Your data
 
 Everything lives in `%APPDATA%\eroge-launcher\`:
 
-| File | What |
+| File | Contents |
 | --- | --- |
-| `library.json` | roots, settings, per-game metadata (titles, VNDB ids, playtime, status, notes) |
-| `covers\` | downloaded cover images, named by game id |
+| `library.json` | Roots, settings, per-game metadata (titles, VNDB IDs, playtime, status, routes, notes) |
+| `covers\` | Downloaded cover images, named by game ID |
 
-Delete `library.json` and you just lose metadata, not games — a rescan rebuilds
-the list. Titles, covers, favorites, playcounts and playtime survive rescans,
-including folder renames.
+Deleting `library.json` only removes metadata, not your games — a rescan rebuilds the list. Titles, covers, favorites, launch counts, and playtime survive rescans and folder renames.
 
-**Back this folder up** before wiping a drive. Settings → Backup & Restore
-exports it as one file.
+Use **Settings → System → Backup & Restore** to export your library before wiping or moving drives.
 
 ## Network
 
-The only outbound traffic is to `https://api.vndb.org` when you ask it to fetch
-metadata or covers. Covers are saved to disk rather than hotlinked. Nothing else
-phones home; there is no telemetry, no updater, no analytics.
+The only outbound traffic is to `https://api.vndb.org` when you fetch metadata, screenshots, or covers. Covers are saved to disk rather than hotlinked. There is no telemetry, no updater, and no analytics.
 
-Metadata and cover images © VNDB contributors, available under
-[VNDB's terms](https://vndb.org/d17). Please be considerate with the API.
+Metadata and cover images © VNDB contributors, available under [VNDB's terms](https://vndb.org/d17). Please be considerate with the API.
 
 ## Tests
 
@@ -124,20 +89,12 @@ Metadata and cover images © VNDB contributors, available under
 npm test
 ```
 
-82 assertions over the parts that are easy to get wrong: the exe-picking
-heuristic (JP config tools, `patch.exe`, `-32` duplicates, fullwidth titles),
-metadata surviving folder renames, scan-cache merges, Locale Emulator profile
-parsing, playtime flushing, cover download validation. Tests run against the
-compiled output, so what's verified is what ships.
+Runs **87 tests** across 12 suites (`tests/*.test.mjs`) against the compiled output in `dist-electron/`, covering the `.exe` picker heuristic, VNDB matching/filtering, folder renaming, scan-cache merging, Locale Emulator profile parsing, playtime polling, route extraction, and cover handling.
 
 ## Contributing
 
-Bug reports with the folder structure that confused the scanner are the most
-useful thing you can send. PRs welcome, keep them small.
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [ARCHITECTURE.md](ARCHITECTURE.md). Bug reports with the folder structure that confused the scanner are especially helpful.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
-
-This is a front-end for files you already own. It doesn't download, patch or
-distribute anything.
+[MIT](LICENSE) — this is a front-end for files you already own. It does not download, patch, or distribute any games.
