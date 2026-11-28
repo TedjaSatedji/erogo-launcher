@@ -30,7 +30,7 @@
     "test": "node --test tests/pick.test.mjs tests/vndb.test.mjs tests/rename.test.mjs tests/hide.test.mjs tests/locale.test.mjs tests/category.test.mjs tests/rename-id.test.mjs tests/thumb.test.mjs tests/scan-cache.test.mjs tests/routes.test.mjs tests/playtime.test.mjs tests/covers.test.mjs"
   },
   "devDependencies": {
-    "@types/node": "^22.10.2",
+    "@types/node": "^26.6.10",
     "@types/react": "^18.3.17",
     "@types/react-dom": "^18.3.5",
     "@vitejs/plugin-react": "^4.3.4",
