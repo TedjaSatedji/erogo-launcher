@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "Erogo! Launcher — a Windows desktop launcher for local visual novel libraries.",
+  "author": "TedjaSatedji",
   "license": "MIT",
   "repository": {
     "type": "git",

@@ -20,7 +20,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - run: npm test
-      - run: npm run package
+      - run: npm run package -- --publish never
       # NSIS leaves a Windows lock on the exe it just built; copy before zipping.
       - name: Zip the builds
         shell: pwsh
