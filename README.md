@@ -11,6 +11,10 @@ Point it at one or more folders and it turns them into a browsable shelf: covers
 
 > **Windows only.** Built and tested on Windows 10/11. Linux/macOS users: see [Running from source](#running-from-source) — it may work, but is untested.
 
+## Screenshot
+
+![Erogo! Launcher](docs/screenshot.png)
+
 ## Features
 
 - **Fast folder scanning.** Supports multiple library roots with per-root layout modes (categorised, flat, or recursive) and an mtime scan cache so rescans stay fast.
