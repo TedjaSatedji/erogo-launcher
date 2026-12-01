@@ -33,15 +33,16 @@ export function RouteList({ game, onChanged }: { game: Game; onChanged: () => vo
   };
 
   return (
-    <div className="route-list">
+    <div className="detail-file">
       <div className="route-head">
-        <span>Routes</span>
+        <label>Routes</label>
         {routes.length > 0 && (
           <small>
             {done}/{routes.length} done
           </small>
         )}
       </div>
+      <div className="route-list">
 
       {routes.map((r, i) => (
         <label className="route-row" key={`${r.name}-${i}`}>
@@ -85,6 +86,7 @@ export function RouteList({ game, onChanged }: { game: Game; onChanged: () => vo
       {guess === "none" && (
         <small className="route-note">VNDB had no route names for this one.</small>
       )}
+      </div>
     </div>
   );
 }

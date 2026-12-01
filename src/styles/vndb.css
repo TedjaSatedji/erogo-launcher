@@ -404,6 +404,10 @@
 
 /* Unmatched games get a quiet line so the panel does not jump between games. */
 .vndb-unmatched {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   font-size: 11.5px;
   color: var(--text-dim);
   background: var(--bg-card);

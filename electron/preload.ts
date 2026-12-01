@@ -47,6 +47,18 @@ const api = {
   setAgeRating: (id: string, ageRating: string | null) =>
     ipcRenderer.invoke("game:set-age-rating", id, ageRating),
   setNotes: (id: string, notes: string) => ipcRenderer.invoke("game:set-notes", id, notes),
+  setMetadata: (
+    id: string,
+    patch: {
+      alttitle?: string | null;
+      released?: string | null;
+      developer?: string | null;
+      lengthMinutes?: number | null;
+      tags?: string[];
+      description?: string | null;
+    } | null,
+  ) => ipcRenderer.invoke("game:set-metadata", id, patch),
+  setPlaytime: (id: string, seconds: number) => ipcRenderer.invoke("game:set-playtime", id, seconds),
   pickSave: (id: string) => ipcRenderer.invoke("game:pick-save", id),
   openSave: (id: string) => ipcRenderer.invoke("game:open-save", id),
   backupSave: (id: string) => ipcRenderer.invoke("game:backup-save", id),

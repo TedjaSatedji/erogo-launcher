@@ -5,6 +5,7 @@ import path from "node:path";
 import { dialog, ipcMain, shell } from "electron";
 import type { AppContext } from "../context";
 import { findJapaneseProfile, findLocaleEmulator, launchWithLocale } from "../locale";
+import { sanitizePlaytimeSeconds } from "../playtime";
 import { sanitizeFolderName } from "../rename";
 import type { AgeRating, Game } from "../types";
 import { fetchRoutes } from "../vndb";
@@ -117,6 +118,68 @@ export function registerGamesIpc(ctx: AppContext): void {
     game.notes = typeof notes === "string" ? notes : "";
     await ctx.persist();
     return game.notes;
+  });
+
+  ipcMain.handle(
+    "game:set-metadata",
+    async (
+      _e,
+      id: string,
+      patch: {
+        alttitle?: string | null;
+        released?: string | null;
+        developer?: string | null;
+        lengthMinutes?: number | null;
+        tags?: string[];
+        description?: string | null;
+      } | null,
+    ) => {
+      const game = findGame(id);
+      if (!game) return null;
+      if (patch === null) {
+        if (!game.vndbId) game.vndb = null;
+        await ctx.persist();
+        return game.vndb ?? null;
+      }
+      const cleanStr = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+      const len =
+        typeof patch.lengthMinutes === "number" &&
+        Number.isFinite(patch.lengthMinutes) &&
+        patch.lengthMinutes > 0
+          ? Math.round(patch.lengthMinutes)
+          : null;
+      const tags = Array.isArray(patch.tags)
+        ? patch.tags.map((t) => String(t).trim()).filter(Boolean).slice(0, 30)
+        : [];
+      const prev = game.vndb;
+      game.vndb = {
+        title: prev?.title || game.title,
+        alttitle: cleanStr(patch.alttitle),
+        released: cleanStr(patch.released),
+        developer: cleanStr(patch.developer),
+        rating: prev?.rating ?? null,
+        votecount: prev?.votecount ?? null,
+        lengthMinutes: len,
+        description: cleanStr(patch.description),
+        tags,
+        ageRating: prev?.ageRating ?? null,
+        imageSexual: prev?.imageSexual ?? null,
+        relations: prev?.relations,
+        screenshots: prev?.screenshots,
+      };
+      await ctx.persist();
+      return game.vndb;
+    },
+  );
+
+  ipcMain.handle("game:set-playtime", async (_e, id: string, seconds: number) => {
+    const game = findGame(id);
+    if (!game) return null;
+    const clean = sanitizePlaytimeSeconds(seconds);
+    if (clean === null) return game.playtimeSeconds ?? 0;
+    game.playtimeSeconds = clean;
+    await ctx.persist();
+    return game.playtimeSeconds;
   });
 
   ipcMain.handle("game:pick-save", async (_e, id: string) => {

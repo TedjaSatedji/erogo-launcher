@@ -28,7 +28,7 @@ jobs:
           $ver = (Get-Content package.json -Raw | ConvertFrom-Json).version
           $out = "dist/Zip"
           New-Item -ItemType Directory -Force $out | Out-Null
-          Copy-Item "release/Erogo! Launcher $ver.exe" "$out/ErogoLauncher-$ver-portable.exe"
+          Copy-Item "release/Erogo! Launcher Standalone $ver.exe" "$out/ErogoLauncher-$ver-portable.exe"
           Copy-Item "release/Erogo! Launcher Setup $ver.exe" "$out/ErogoLauncher-$ver-setup.exe"
           Compress-Archive -Force -Path "$out/*" -DestinationPath "dist/erogo-launcher-$ver-win-x64.zip"
       - uses: softprops/action-gh-release@v2
@@ -36,5 +36,5 @@ jobs:
           generate_release_notes: true
           files: |
             release/Erogo! Launcher Setup *.exe
-            release/Erogo! Launcher *.exe
+            release/Erogo! Launcher Standalone *.exe
             dist/erogo-launcher-*-win-x64.zip

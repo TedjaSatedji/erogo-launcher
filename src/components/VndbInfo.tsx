@@ -17,7 +17,7 @@ const RELATION_LABELS: Record<string, string> = {
 
 interface Props {
   gameId: string;
-  vndbId: string;
+  vndbId?: string | null;
   details: VndbDetails | null | undefined;
   games: Game[];
   blur18Plus?: boolean;
@@ -86,7 +86,7 @@ export function VndbInfo({ gameId, vndbId, details: initial, games, blur18Plus, 
   useEffect(() => {
     setDetails(initial);
     // Games matched before details were cached (or by an older build) have none.
-    if (initial || loading) return;
+    if (!vndbId || initial || loading) return;
     let cancelled = false;
     setLoading(true);
     window.launcher
@@ -101,12 +101,12 @@ export function VndbInfo({ gameId, vndbId, details: initial, games, blur18Plus, 
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gameId, initial]);
+  }, [gameId, vndbId, initial]);
 
   return (
     <div className="vndb-block">
       <div className="vndb-header">
-        <label>VNDB</label>
+        <label>{vndbId ? "VNDB" : "Details"}</label>
         {details?.ageRating && (
           <span className="vndb-age-badge">{formatAgeRating(details.ageRating)}</span>
         )}
@@ -114,7 +114,7 @@ export function VndbInfo({ gameId, vndbId, details: initial, games, blur18Plus, 
 
       {details ? (
         <>
-          <div className="vndb-title">{details.title}</div>
+          {vndbId && <div className="vndb-title">{details.title}</div>}
           {details.alttitle && <div className="vndb-alt">{details.alttitle}</div>}
 
           <div className="vndb-facts">

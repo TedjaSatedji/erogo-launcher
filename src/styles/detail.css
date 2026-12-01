@@ -152,17 +152,34 @@ select.cat-input { appearance: auto; cursor: default; }
   padding-top: 14px;
   /* No auto margin: .detail-danger owns the bottom of the panel. */
 }
-.detail-stats > div {
+.detail-stats > div,
+.detail-stats > button.detail-stat-btn {
   flex: 1;
   background: var(--bg-card);
+  border: 1px solid transparent;
   border-radius: 8px;
   padding: 10px 12px;
   display: flex;
   flex-direction: column;
   gap: 3px;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+}
+.detail-stats > button.detail-stat-btn {
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+.detail-stats > button.detail-stat-btn:hover {
+  border-color: var(--line);
 }
 .detail-stats span { font-size: 11px; color: var(--text-dim); }
 .detail-stats strong { font-size: 15px; }
+
+.playtime-input {
+  width: 100%;
+  box-sizing: border-box;
+}
 
 /* ---------- locale banner ---------- */
 .banner {
@@ -203,7 +220,7 @@ select.cat-input { appearance: auto; cursor: default; }
   border-radius: 8px;
   padding: 11px 13px;
 }
-.route-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; }
+.route-head { display: flex; justify-content: space-between; align-items: baseline; }
 .route-head small { color: var(--text-dim); font-size: 11px; font-variant-numeric: tabular-nums; }
 .route-row { display: flex; align-items: center; gap: 9px; font-size: 13px; }
 .route-row input { accent-color: var(--accent); margin: 0; }

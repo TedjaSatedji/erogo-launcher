@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { PlaytimeTracker, matchesProcessName } = require("../dist-electron/playtime.js");
+const { PlaytimeTracker, matchesProcessName, sanitizePlaytimeSeconds, parsePlaytimeInput } = require("../dist-electron/playtime.js");
 const { mergeStore } = require("../dist-electron/store.js");
 
 test("playtimeSeconds survives a rescan via mergeStore", () => {
@@ -264,4 +264,29 @@ test("custom-picked exe survives a rescan while scan-derived exe follows scan", 
   assert.equal(merged[0].exe, "C:\\Games\\Subahibi\\BGI.exe");
   assert.equal(merged[0].exeSource, "custom");
   assert.equal(merged[1].exe, "C:\\Games\\Other\\new.exe");
+});
+
+test("sanitizePlaytimeSeconds normalizes valid numbers and rejects invalid inputs", () => {
+  assert.equal(sanitizePlaytimeSeconds(0), 0);
+  assert.equal(sanitizePlaytimeSeconds(3600), 3600);
+  assert.equal(sanitizePlaytimeSeconds(90.6), 91);
+  assert.equal(sanitizePlaytimeSeconds(-120), 0);
+  assert.equal(sanitizePlaytimeSeconds(NaN), null);
+  assert.equal(sanitizePlaytimeSeconds(Infinity), null);
+  assert.equal(sanitizePlaytimeSeconds("100"), null);
+  assert.equal(sanitizePlaytimeSeconds(null), null);
+  assert.equal(sanitizePlaytimeSeconds(undefined), null);
+});
+
+test("parsePlaytimeInput parses hours, minutes, colon, and decimal formats", () => {
+  assert.equal(parsePlaytimeInput("12h 30m"), 45000);
+  assert.equal(parsePlaytimeInput("6h"), 21600);
+  assert.equal(parsePlaytimeInput("45m"), 2700);
+  assert.equal(parsePlaytimeInput("12:30"), 45000);
+  assert.equal(parsePlaytimeInput("1.5h"), 5400);
+  assert.equal(parsePlaytimeInput("2.5"), 9000);
+  assert.equal(parsePlaytimeInput("0"), 0);
+  assert.equal(parsePlaytimeInput("12:60"), null);
+  assert.equal(parsePlaytimeInput("abc"), null);
+  assert.equal(parsePlaytimeInput(""), null);
 });

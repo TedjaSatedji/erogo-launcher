@@ -38,8 +38,33 @@ export function DetailPanel({
   const [notes, setNotes] = useState(game.notes ?? "");
   const [saveMsg, setSaveMsg] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const formatEditablePlaytime = (seconds: number | null | undefined) => {
+    if (!seconds || seconds <= 0) return "0m";
+    const totalMinutes = Math.floor(seconds / 60);
+    const h = Math.floor(totalMinutes / 60);
+    const m = totalMinutes % 60;
+    if (h === 0) return `${m}m`;
+    if (m === 0) return `${h}h`;
+    return `${h}h ${m}m`;
+  };
+
+  const parsePlaytimeDraft = (raw: string): number | null => {
+    const s = raw.trim().toLowerCase();
+    if (!s) return null;
+    const hm = /^(\d+(?:\.\d+)?)\s*h(?:\s*(\d+(?:\.\d+)?)\s*m)?$/.exec(s);
+    if (hm) return Math.max(0, Math.round(Number(hm[1]) * 3600 + (hm[2] ? Number(hm[2]) * 60 : 0)));
+    const mins = /^(\d+(?:\.\d+)?)\s*m$/.exec(s);
+    if (mins) return Math.max(0, Math.round(Number(mins[1]) * 60));
+    const colon = /^(\d+):(\d{1,2})$/.exec(s);
+    if (colon && Number(colon[2]) < 60) return Math.max(0, Number(colon[1]) * 3600 + Number(colon[2]) * 60);
+    const plain = /^(\d+(?:\.\d+)?)$/.exec(s);
+    if (plain) return Math.max(0, Math.round(Number(plain[1]) * 3600));
+    return null;
+  };
+
   const [renameBusy, setRenameBusy] = useState(false);
   const [renameError, setRenameError] = useState<string | null>(null);
+  const [playtimeDraft, setPlaytimeDraft] = useState(() => formatEditablePlaytime(game.playtimeSeconds));
   const [tab, setTab] = useState<"overview" | "progress" | "manage">("overview");
   const detailRef = useRef<HTMLElement | null>(null);
 
@@ -64,6 +89,10 @@ export function DetailPanel({
     setSaveMsg(null);
     setRenameError(null);
   }, [game.id, game.title, game.notes]);
+
+  useEffect(() => {
+    setPlaytimeDraft(formatEditablePlaytime(game.playtimeSeconds));
+  }, [game.id, game.playtimeSeconds]);
 
   useEffect(() => {
     if (!playingSince) return;
@@ -115,9 +144,25 @@ export function DetailPanel({
     onClose();
   };
 
+  const savePlaytime = async () => {
+    if (playingSince) return;
+    const baseline = formatEditablePlaytime(game.playtimeSeconds);
+    if (playtimeDraft.trim() === baseline) {
+      setPlaytimeDraft(baseline);
+      return;
+    }
+    const parsed = parsePlaytimeDraft(playtimeDraft);
+    if (parsed === null) {
+      setPlaytimeDraft(baseline);
+      return;
+    }
+    await window.launcher.setPlaytime(game.id, parsed);
+    onChanged();
+  };
+
   const infoBlock = (
     <>
-      {game.vndbId ? (
+      {game.vndbId || game.vndb ? (
         <VndbInfo
           gameId={game.id}
           vndbId={game.vndbId}
@@ -128,7 +173,10 @@ export function DetailPanel({
         />
       ) : (
         <div className="vndb-unmatched">
-          Not matched on VNDB — open Manage to search.
+          <span>Not matched on VNDB — search or add details in Manage.</span>
+          <button type="button" className="btn tiny" onClick={() => setTab("manage")}>
+            Add
+          </button>
         </div>
       )}
 
@@ -137,10 +185,15 @@ export function DetailPanel({
           <span>Played</span>
           <strong>{game.playCount ?? 0}×</strong>
         </div>
-        <div>
+        <button
+          type="button"
+          className="detail-stat-btn"
+          onClick={() => setTab("progress")}
+          title="Edit playtime in Progress"
+        >
           <span>Playtime</span>
           <strong>{formatPlaytime(game.playtimeSeconds)}</strong>
-        </div>
+        </button>
         <div>
           <span>Last played</span>
           <strong>{game.lastPlayed ? relativeTime(game.lastPlayed) : "Never"}</strong>
@@ -190,18 +243,41 @@ export function DetailPanel({
             </select>
           </label>
         </div>
-        <textarea
-          className="detail-notes"
-          placeholder="Personal notes…"
-          rows={2}
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          onBlur={() => {
-            if (notes !== (game.notes ?? "")) {
-              window.launcher.setNotes(game.id, notes).then(onChanged);
-            }
-          }}
-        />
+        <div className="detail-file">
+          <label>Playtime</label>
+          <input
+            type="text"
+            className="cat-input playtime-input"
+            placeholder="e.g. 12h 30m, 12:30, 90m"
+            aria-label="Playtime"
+            disabled={Boolean(playingSince)}
+            value={playtimeDraft}
+            onChange={(e) => setPlaytimeDraft(e.target.value)}
+            onBlur={() => void savePlaytime()}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                void savePlaytime();
+                e.currentTarget.blur();
+              }
+            }}
+          />
+          {playingSince && <small className="cat-hint">Tracking live session…</small>}
+        </div>
+        <div className="detail-file">
+          <label>Notes</label>
+          <textarea
+            className="detail-notes"
+            placeholder="Personal notes…"
+            rows={2}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            onBlur={() => {
+              if (notes !== (game.notes ?? "")) {
+                window.launcher.setNotes(game.id, notes).then(onChanged);
+              }
+            }}
+          />
+        </div>
       </div>
 
       <RouteList game={game} onChanged={onChanged} />
@@ -360,7 +436,13 @@ export function DetailPanel({
         {saveMsg && <small className="cat-hint">{saveMsg}</small>}
       </div>
 
-      <MetadataSearch gameId={game.id} currentTitle={game.folder} onChanged={onChanged} />
+      <MetadataSearch
+        gameId={game.id}
+        currentTitle={game.folder}
+        details={game.vndb}
+        hasVndbId={Boolean(game.vndbId)}
+        onChanged={onChanged}
+      />
 
       <div className="detail-danger">
         <button className="btn ghost" onClick={removeEntry}>

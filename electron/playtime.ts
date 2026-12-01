@@ -206,3 +206,45 @@ export class PlaytimeTracker {
     }
   }
 }
+
+/** Validates and normalizes a manual playtime value to non-negative whole seconds. */
+export function sanitizePlaytimeSeconds(seconds: unknown): number | null {
+  if (typeof seconds !== "number" || !Number.isFinite(seconds)) return null;
+  return Math.max(0, Math.round(seconds));
+}
+
+/**
+ * Parses human-entered playtime strings into whole seconds, or null if invalid.
+ * Accepts: "12h 30m", "12h", "30m", "12:30", "12.5h", "12.5", "0".
+ */
+export function parsePlaytimeInput(raw: string): number | null {
+  const s = raw.trim().toLowerCase();
+  if (!s) return null;
+
+  const hm = /^(\d+(?:\.\d+)?)\s*h(?:\s*(\d+(?:\.\d+)?)\s*m)?$/.exec(s);
+  if (hm) {
+    const h = Number(hm[1]);
+    const m = hm[2] ? Number(hm[2]) : 0;
+    return sanitizePlaytimeSeconds(h * 3600 + m * 60);
+  }
+
+  const minsOnly = /^(\d+(?:\.\d+)?)\s*m$/.exec(s);
+  if (minsOnly) {
+    return sanitizePlaytimeSeconds(Number(minsOnly[1]) * 60);
+  }
+
+  const colon = /^(\d+):(\d{1,2})$/.exec(s);
+  if (colon) {
+    const h = Number(colon[1]);
+    const m = Number(colon[2]);
+    if (m >= 60) return null;
+    return sanitizePlaytimeSeconds(h * 3600 + m * 60);
+  }
+
+  const plainHours = /^(\d+(?:\.\d+)?)$/.exec(s);
+  if (plainHours) {
+    return sanitizePlaytimeSeconds(Number(plainHours[1]) * 3600);
+  }
+
+  return null;
+}

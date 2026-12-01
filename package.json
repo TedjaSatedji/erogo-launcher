@@ -71,6 +71,9 @@
       "shortcutName": "Erogo! Launcher",
       "include": "build/installer.nsh"
     },
+    "portable": {
+      "artifactName": "${productName} Standalone ${version}.${ext}"
+    },
     "directories": {
       "output": "release"
     }
