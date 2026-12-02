@@ -4,8 +4,8 @@ import { test } from "node:test";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { PlaytimeTracker, matchesProcessName, sanitizePlaytimeSeconds, parsePlaytimeInput } = require("../dist-electron/playtime.js");
-const { mergeStore } = require("../dist-electron/store.js");
+const { PlaytimeTracker, matchesProcessName, sanitizePlaytimeSeconds, parsePlaytimeInput, localDateKey, recordDailyPlaytime, matchRunningGames } = require("../dist-electron/playtime.js");
+const { mergeStore, hasUserMetadata } = require("../dist-electron/store.js");
 
 test("playtimeSeconds survives a rescan via mergeStore", () => {
   const previous = [{ id: "g1", folder: "Game One", playtimeSeconds: 3720 }];
@@ -289,4 +289,130 @@ test("parsePlaytimeInput parses hours, minutes, colon, and decimal formats", () 
   assert.equal(parsePlaytimeInput("12:60"), null);
   assert.equal(parsePlaytimeInput("abc"), null);
   assert.equal(parsePlaytimeInput(""), null);
+});
+
+test("localDateKey formats local calendar dates with zero-padding", () => {
+  const jan5 = new Date(2026, 0, 5, 23, 45, 0).getTime();
+  const dec12 = new Date(2026, 11, 12, 0, 5, 0).getTime();
+  assert.equal(localDateKey(jan5), "2026-01-05");
+  assert.equal(localDateKey(dec12), "2026-12-12");
+});
+
+test("recordDailyPlaytime accumulates by local day and ignores invalid deltas", () => {
+  const game = {};
+  const day1 = new Date(2026, 4, 10, 14, 0, 0).getTime();
+  const day1Later = new Date(2026, 4, 10, 22, 30, 0).getTime();
+  const day2 = new Date(2026, 4, 11, 9, 0, 0).getTime();
+
+  recordDailyPlaytime(game, 120, day1);
+  recordDailyPlaytime(game, 45, day1Later);
+  recordDailyPlaytime(game, 300, day2);
+  recordDailyPlaytime(game, 0, day2);
+  recordDailyPlaytime(game, -10, day2);
+  recordDailyPlaytime(game, NaN, day2);
+
+  assert.deepEqual(game.dailyPlaytime, {
+    "2026-05-10": 165,
+    "2026-05-11": 300,
+  });
+});
+
+test("dailyPlaytime survives mergeStore and counts as user metadata", () => {
+  const previous = [
+    { id: "g7", folder: "Game Seven", dailyPlaytime: { "2026-05-10": 600 } },
+  ];
+  const merged = mergeStore([{ id: "g7", folder: "Game Seven" }], previous);
+  assert.deepEqual(merged[0].dailyPlaytime, { "2026-05-10": 600 });
+  assert.equal(hasUserMetadata({ id: "g7", folder: "Game Seven", dailyPlaytime: { "2026-05-10": 600 } }), true);
+  assert.equal(hasUserMetadata({ id: "g8", folder: "Empty", dailyPlaytime: {} }), false);
+});
+
+test("matchRunningGames matches exact exe paths, unique workdir exes, and ignores junk or shared dirs", () => {
+  const games = [
+    { id: "g1", exe: "C:\\Games\\Daito\\BGI.exe", workdir: "C:\\Games\\Daito" },
+    { id: "g2", exe: "C:\\Games\\Subahibi\\Launch.exe", workdir: "C:\\Games\\Subahibi" },
+    { id: "g3", exe: "C:\\Games\\Flat\\GameA.exe", workdir: "C:\\Games\\Flat" },
+    { id: "g4", exe: "C:\\Games\\Flat\\GameB.exe", workdir: "C:\\Games\\Flat" },
+    { id: "g5", exe: "C:\\Games\\Hidden\\Game.exe", workdir: "C:\\Games\\Hidden", hidden: true },
+  ];
+
+  const running = new Set([
+    "c:\\games\\daito\\bgi.exe",
+    "c:\\games\\subahibi\\config.exe",
+    "c:\\games\\subahibi\\realgame.exe",
+    "c:\\games\\flat\\other.exe",
+    "c:\\games\\hidden\\game.exe",
+  ]);
+
+  const matches = matchRunningGames(running, games);
+  assert.deepEqual(matches, [
+    { gameId: "g1", exePath: "C:\\Games\\Daito\\BGI.exe" },
+    { gameId: "g2", exePath: "c:\\games\\subahibi\\realgame.exe" },
+  ]);
+});
+
+test("PlaytimeTracker.attachExternal tracks an already-running game and flushes on exit", async () => {
+  let now = 6_000_000;
+  let running = new Set(["bgi.exe"]);
+  const flushes = [];
+  const changes = [];
+
+  const tracker = new PlaytimeTracker({
+    onFlush: (id, sec) => flushes.push({ id, sec }),
+    onChange: (active) => changes.push(active),
+    listProcesses: async () => running,
+    now: () => now,
+    flushIntervalMs: 30_000,
+    pollIntervalMs: 60_000,
+  });
+
+  assert.equal(tracker.attachExternal("g1", "C:\\Games\\Daito\\BGI.exe"), true);
+  assert.equal(tracker.attachExternal("g1", "C:\\Games\\Daito\\BGI.exe"), false);
+  assert.equal(tracker.activeCount(), 1);
+  assert.deepEqual(changes, [{ g1: 6_000_000 }]);
+
+  now += 45_000;
+  await tracker.tick();
+  assert.deepEqual(flushes, [{ id: "g1", sec: 45 }]);
+
+  now += 15_000;
+  running = new Set();
+  await tracker.tick();
+  assert.equal(tracker.activeCount(), 0);
+  assert.deepEqual(flushes, [
+    { id: "g1", sec: 45 },
+    { id: "g1", sec: 15 },
+  ]);
+});
+
+test("PlaytimeTracker.stop terminates the process, flushes playtime, and clears session", async () => {
+  let now = 7_000_000;
+  const flushes = [];
+  const changes = [];
+  const terminated = [];
+
+  const tracker = new PlaytimeTracker({
+    onFlush: (id, sec) => flushes.push({ id, sec }),
+    onChange: (active) => changes.push(active),
+    terminateProcess: async (info) => {
+      terminated.push(info);
+      return true;
+    },
+    now: () => now,
+    pollIntervalMs: 60_000,
+  });
+
+  assert.deepEqual(await tracker.stop("missing"), { ok: false, error: "Game is not running" });
+
+  tracker.attachExternal("g1", "C:\\Games\\Daito\\BGI.exe");
+  now += 32_000;
+  const res = await tracker.stop("g1");
+
+  assert.deepEqual(res, { ok: true });
+  assert.deepEqual(terminated, [
+    { exePath: "c:\\games\\daito\\bgi.exe", exeName: "BGI.exe", pid: undefined },
+  ]);
+  assert.equal(tracker.activeCount(), 0);
+  assert.deepEqual(flushes, [{ id: "g1", sec: 32 }]);
+  assert.deepEqual(changes, [{ g1: 7_000_000 }, {}]);
 });

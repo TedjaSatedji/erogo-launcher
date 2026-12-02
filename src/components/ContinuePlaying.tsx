@@ -9,6 +9,7 @@ interface Props {
   blur18Plus?: boolean;
   onSelect: (game: Game) => void;
   onLaunch: (game: Game) => void;
+  onStop: (game: Game) => void;
   onContextMenu?: (game: Game, e: React.MouseEvent) => void;
   /** Min column width, shared with the main grid so both pages match. */
   tileSize: number;
@@ -18,7 +19,7 @@ interface Props {
  * "Continue playing" page: everything you have played, newest first.
  * One click on Resume relaunches, which is the whole point on a stream.
  */
-export function ContinuePlaying({ games, activeSessions, blur18Plus, onSelect, onLaunch, onContextMenu, tileSize }: Props) {
+export function ContinuePlaying({ games, activeSessions, blur18Plus, onSelect, onLaunch, onStop, onContextMenu, tileSize }: Props) {
   const recent = games
     .filter((g) => !g.hidden && !g.hideFromRecent && g.lastPlayed)
     .sort((a, b) => (b.lastPlayed ?? 0) - (a.lastPlayed ?? 0));
@@ -101,9 +102,15 @@ export function ContinuePlaying({ games, activeSessions, blur18Plus, onSelect, o
                 </div>
               )}
               <div className="recent-hero-actions">
-                <button className="btn primary" onClick={() => onLaunch(lead)}>
-                  ▶ Resume
-                </button>
+                {activeSessions[lead.id] ? (
+                  <button className="btn danger" onClick={() => onStop(lead)}>
+                    ■ Stop
+                  </button>
+                ) : (
+                  <button className="btn primary" onClick={() => onLaunch(lead)}>
+                    ▶ Resume
+                  </button>
+                )}
                 <button className="btn ghost" onClick={() => onSelect(lead)}>
                   Details
                 </button>
@@ -160,9 +167,15 @@ export function ContinuePlaying({ games, activeSessions, blur18Plus, onSelect, o
                 </div>
               </div>
 
-              <button className="recent-resume" onClick={() => onLaunch(g)}>
-                ▶ Resume
-              </button>
+              {activeSessions[g.id] ? (
+                <button className="recent-resume danger" onClick={() => onStop(g)}>
+                  ■ Stop
+                </button>
+              ) : (
+                <button className="recent-resume" onClick={() => onLaunch(g)}>
+                  ▶ Resume
+                </button>
+              )}
             </div>
           ))}
         </div>

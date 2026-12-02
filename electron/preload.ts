@@ -11,6 +11,7 @@ const api = {
     ipcRenderer.invoke("library:add-skipped-exe", folderPath, parentFolder),
   rescan: (force?: boolean) => ipcRenderer.invoke("library:rescan", force),
   launch: (id: string) => ipcRenderer.invoke("game:launch", id),
+  stop: (id: string) => ipcRenderer.invoke("game:stop", id),
   openFolder: (id: string) => ipcRenderer.invoke("game:open-folder", id),
   pickExe: (id: string) => ipcRenderer.invoke("game:pick-exe", id),
   addManual: () => ipcRenderer.invoke("game:add-manual"),
@@ -41,6 +42,26 @@ const api = {
   setBackgroundOpacity: (opacity: number) =>
     ipcRenderer.invoke("settings:set-background-opacity", opacity),
   chooseBackground: () => ipcRenderer.invoke("settings:choose-background"),
+  setDiscordRpc: (patch: { enabled?: boolean; clientId?: string; hide18Plus?: boolean }) =>
+    ipcRenderer.invoke("settings:set-discord-rpc", patch),
+  setAutoDetect: (on: boolean) => ipcRenderer.invoke("settings:set-auto-detect", on),
+  setAutoCheckUpdates: (on: boolean) => ipcRenderer.invoke("settings:set-auto-check-updates", on),
+  getUpdateStatus: () => ipcRenderer.invoke("updater:status") as Promise<import("./types").UpdateStatus>,
+  checkForUpdates: () => ipcRenderer.invoke("updater:check") as Promise<import("./types").UpdateStatus>,
+  downloadUpdate: () => ipcRenderer.invoke("updater:download") as Promise<import("./types").UpdateStatus>,
+  installUpdate: () => ipcRenderer.invoke("updater:install") as Promise<void>,
+  onUpdateStatus: (cb: (status: import("./types").UpdateStatus) => void) => {
+    ipcRenderer.on("updater:status", (_e, status) => cb(status));
+  },
+  getDiscordStatus: () => ipcRenderer.invoke("discord:status"),
+  onDiscordStatus: (
+    cb: (status: {
+      state: "disabled" | "no-client-id" | "disconnected" | "connected";
+      gameTitle?: string | null;
+    }) => void,
+  ) => {
+    ipcRenderer.on("discord:status", (_e, status) => cb(status));
+  },
   getActiveSessions: () => ipcRenderer.invoke("playtime:get-active"),
   setStatus: (id: string, status: string | null) => ipcRenderer.invoke("game:set-status", id, status),
   setRating: (id: string, rating: number | null) => ipcRenderer.invoke("game:set-rating", id, rating),

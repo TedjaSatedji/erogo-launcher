@@ -193,6 +193,30 @@ select.cat-input { appearance: auto; cursor: default; }
   font-size: 12.5px;
 }
 .banner .btn { margin-left: auto; }
+.banner.update-banner {
+  background: var(--bg-card);
+  border-bottom-color: var(--accent);
+  color: var(--text);
+}
+.banner-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.banner-actions .btn { margin-left: 0; }
+.update-progress {
+  width: 140px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+.update-progress-bar {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.2s ease;
+}
 
 /* ---------- locale toggle ---------- */
 .toggle-row {

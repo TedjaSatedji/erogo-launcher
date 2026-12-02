@@ -150,4 +150,45 @@ export function registerSettingsIpc(ctx: AppContext): void {
     await shell.openExternal(url);
     return true;
   });
+
+  ipcMain.handle("discord:status", () => ctx.getDiscordStatus());
+
+  ipcMain.handle("settings:set-auto-detect", async (_e, on: boolean) => {
+    const store = ctx.getStore();
+    store.settings.autoDetectRunningGames = Boolean(on);
+    await ctx.persist();
+    ctx.syncAutoDetect();
+    return store.settings.autoDetectRunningGames;
+  });
+
+  ipcMain.handle("settings:set-auto-check-updates", async (_e, on: boolean) => {
+    const store = ctx.getStore();
+    store.settings.autoCheckUpdates = Boolean(on);
+    await ctx.persist();
+    return store.settings.autoCheckUpdates;
+  });
+
+  ipcMain.handle(
+    "settings:set-discord-rpc",
+    async (
+      _e,
+      patch: { enabled?: boolean; clientId?: string; hide18Plus?: boolean },
+    ) => {
+      const store = ctx.getStore();
+      if (patch && typeof patch === "object") {
+        if (typeof patch.enabled === "boolean") {
+          store.settings.discordRpcEnabled = patch.enabled;
+        }
+        if (typeof patch.clientId === "string") {
+          store.settings.discordRpcClientId = patch.clientId.trim().slice(0, 32);
+        }
+        if (typeof patch.hide18Plus === "boolean") {
+          store.settings.discordRpcHide18Plus = patch.hide18Plus;
+        }
+        await ctx.persist();
+        ctx.syncDiscordRpc();
+      }
+      return { settings: store.settings, status: ctx.getDiscordStatus() };
+    },
+  );
 }

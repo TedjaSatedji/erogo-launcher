@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AppBackground } from "./components/AppBackground";
 import { ContextMenu, type ContextMenuState } from "./components/ContextMenu";
 import { ContinuePlaying } from "./components/ContinuePlaying";
@@ -12,7 +12,7 @@ import { Sidebar, type ActiveView } from "./components/Sidebar";
 import { StatsView } from "./components/StatsView";
 import { useGridKeyboard } from "./hooks/useGridKeyboard";
 import { computeCategories, filterGames, sortGames, UNCATEGORIZED } from "./lib/library";
-import type { Game, MetadataResult, State } from "./types";
+import type { DiscordRpcStatus, Game, MetadataResult, State, UpdateStatus } from "./types";
 import { isCoverBlurred, thumbSrc } from "./types";
 
 export function App() {
@@ -34,12 +34,16 @@ export function App() {
   const [toast, setToast] = useState<string | null>(null);
   const [scanNotice, setScanNotice] = useState<string | null>(null);
   const [activeSessions, setActiveSessions] = useState<Record<string, number>>({});
+  const [discordStatus, setDiscordStatus] = useState<DiscordRpcStatus>({ state: "disabled" });
+  const [updateStatus, setUpdateStatus] = useState<UpdateStatus | null>(null);
+  const [dismissedUpdateKey, setDismissedUpdateKey] = useState<string | null>(null);
   const [quickFilter, setQuickFilter] = useState<QuickFilter>("all");
   const [focusIndex, setFocusIndex] = useState(-1);
   const [bgPrev, setBgPrev] = useState<string | null>(null);
   const [bgCurr, setBgCurr] = useState<string | null>(null);
   const [ctxMenu, setCtxMenu] = useState<ContextMenuState | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
+  const pendingScrollIdRef = useRef<string | null>(null);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -63,6 +67,10 @@ export function App() {
     window.launcher.localeStatus().then((s) => setLocaleReady(s.available));
     window.launcher.getActiveSessions().then(setActiveSessions);
     window.launcher.onActiveSessions(setActiveSessions);
+    window.launcher.getDiscordStatus().then(setDiscordStatus);
+    window.launcher.onDiscordStatus(setDiscordStatus);
+    window.launcher.getUpdateStatus().then(setUpdateStatus);
+    window.launcher.onUpdateStatus(setUpdateStatus);
     return () => cancelAnimationFrame(id);
   }, [refresh, apply, showToast]);
 
@@ -71,9 +79,16 @@ export function App() {
     if (state?.settings.detailWidth) setDetailWidth(state.settings.detailWidth);
   }, [state?.settings.tileSize, state?.settings.detailWidth]);
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = state?.settings.theme ?? "rose";
-  }, [state?.settings.theme]);
+  useLayoutEffect(() => {
+    if (!state) return;
+    const theme = state.settings.theme ?? "rose";
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem("erogo:theme", theme);
+    } catch {
+      /* ignore storage errors */
+    }
+  }, [state]);
 
   const addManual = useCallback(async () => {
     const res = await window.launcher.addManual();
@@ -134,6 +149,15 @@ export function App() {
     [refresh, showToast],
   );
 
+  const stop = useCallback(
+    async (game: Game) => {
+      const res = await window.launcher.stop(game.id);
+      if (!res.ok) showToast(res.error ?? "Failed to stop game");
+      await refresh();
+    },
+    [refresh, showToast],
+  );
+
   const categories = useMemo(
     () => (state ? computeCategories(state.games, state.settings) : [UNCATEGORIZED]),
     [state],
@@ -147,6 +171,18 @@ export function App() {
 
   useEffect(() => setDrawerOpen(false), [category, view]);
   useEffect(() => setFocusIndex(-1), [category, query, quickFilter, view]);
+  useEffect(() => {
+    if (view !== "grid" || !pendingScrollIdRef.current) return;
+    const targetId = pendingScrollIdRef.current;
+    const idx = visible.findIndex((g) => g.id === targetId);
+    if (idx < 0) return;
+    pendingScrollIdRef.current = null;
+    setFocusIndex(idx);
+    const raf = requestAnimationFrame(() => {
+      gridRef.current?.children[idx]?.scrollIntoView({ block: "center", behavior: "smooth" });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [view, visible]);
 
   const inGrid = view === "grid" && !review && !showRename;
 
@@ -201,6 +237,13 @@ export function App() {
       ? bgOpacity * 0.68
       : bgOpacity) / 100;
   const showDetail = view !== "settings" && view !== "stats" && (!touch || Boolean(selected));
+  const updateKey = updateStatus ? `${updateStatus.state}:${updateStatus.latestVersion ?? ""}` : null;
+  const showUpdateBanner =
+    Boolean(updateStatus) &&
+    (updateStatus!.state === "available" ||
+      updateStatus!.state === "downloading" ||
+      updateStatus!.state === "downloaded") &&
+    dismissedUpdateKey !== updateKey;
 
   const setTouchMode = async (on: boolean) => {
     setDrawerOpen(false);
@@ -309,6 +352,89 @@ export function App() {
           </div>
         )}
 
+        {showUpdateBanner && updateStatus && (
+          <div className="banner update-banner">
+            {updateStatus.state === "available" && updateStatus.portable ? (
+              <>
+                <span>
+                  Update v{updateStatus.latestVersion} is available (portable build).
+                </span>
+                <div className="banner-actions">
+                  <button
+                    className="btn tiny primary"
+                    onClick={() => {
+                      if (updateStatus.releaseUrl) {
+                        void window.launcher.openExternal(updateStatus.releaseUrl);
+                      }
+                    }}
+                  >
+                    Download from GitHub
+                  </button>
+                  <button
+                    className="btn tiny"
+                    aria-label="Dismiss update notice"
+                    onClick={() => setDismissedUpdateKey(updateKey)}
+                  >
+                    ×
+                  </button>
+                </div>
+              </>
+            ) : updateStatus.state === "available" ? (
+              <>
+                <span>Update v{updateStatus.latestVersion} is available.</span>
+                <div className="banner-actions">
+                  <button
+                    className="btn tiny primary"
+                    onClick={() => void window.launcher.downloadUpdate()}
+                  >
+                    Download
+                  </button>
+                  <button
+                    className="btn tiny"
+                    aria-label="Dismiss update notice"
+                    onClick={() => setDismissedUpdateKey(updateKey)}
+                  >
+                    ×
+                  </button>
+                </div>
+              </>
+            ) : updateStatus.state === "downloading" ? (
+              <>
+                <span>
+                  Downloading update v{updateStatus.latestVersion}… {updateStatus.progress ?? 0}%
+                </span>
+                <div className="banner-actions">
+                  <div className="update-progress" aria-label="Download progress">
+                    <div
+                      className="update-progress-bar"
+                      style={{ width: `${updateStatus.progress ?? 0}%` }}
+                    />
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                <span>Update v{updateStatus.latestVersion} is ready to install.</span>
+                <div className="banner-actions">
+                  <button
+                    className="btn tiny primary"
+                    onClick={() => void window.launcher.installUpdate()}
+                  >
+                    Restart &amp; Update
+                  </button>
+                  <button
+                    className="btn tiny"
+                    aria-label="Dismiss update notice"
+                    onClick={() => setDismissedUpdateKey(updateKey)}
+                  >
+                    ×
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
         {view === "settings" ? (
           <div className="content-scroll">
             <SettingsView
@@ -365,18 +491,52 @@ export function App() {
                 await refresh();
               }}
               onChooseBackground={() => window.launcher.chooseBackground().then(refresh)}
+              discordStatus={discordStatus}
+              onSetDiscordRpc={async (patch) => {
+                const res = await window.launcher.setDiscordRpc(patch);
+                if (res?.status) setDiscordStatus(res.status);
+                await refresh();
+              }}
+              onSetAutoDetect={async (on) => {
+                await window.launcher.setAutoDetect(on);
+                await refresh();
+              }}
+              updateStatus={updateStatus}
+              onCheckUpdates={async () => {
+                const next = await window.launcher.checkForUpdates();
+                setUpdateStatus(next);
+              }}
+              onDownloadUpdate={async () => {
+                const next = await window.launcher.downloadUpdate();
+                setUpdateStatus(next);
+              }}
+              onInstallUpdate={() => void window.launcher.installUpdate()}
+              onSetAutoCheckUpdates={async (on) => {
+                await window.launcher.setAutoCheckUpdates(on);
+                await refresh();
+              }}
               onBackupImported={(s) => apply(s)}
             />
           </div>
         ) : view === "stats" ? (
-          <StatsView
-            games={state.games}
-            onPick={(g) => {
-              setView("grid");
-              setSelected(g);
-            }}
-            onUnhide={refresh}
-          />
+          <div className="content-scroll">
+            <StatsView
+              games={state.games}
+              activeSessions={activeSessions}
+              blur18Plus={blur18Plus}
+              onPick={(g) => {
+                pendingScrollIdRef.current = g.id;
+                if (category !== UNCATEGORIZED && category !== g.category) {
+                  setCategory(UNCATEGORIZED);
+                }
+                if (query) setQuery("");
+                if (quickFilter !== "all") setQuickFilter("all");
+                setSelected(g);
+                setView("grid");
+              }}
+              onUnhide={refresh}
+            />
+          </div>
         ) : !hasRoot && state.games.length === 0 ? (
           <div className="empty">
             <h2>Add your VN library</h2>
@@ -396,6 +556,7 @@ export function App() {
               blur18Plus={blur18Plus}
               onSelect={setSelected}
               onLaunch={launch}
+              onStop={stop}
               onContextMenu={(game, e) => setCtxMenu({ game, x: e.clientX, y: e.clientY })}
               tileSize={tileSize}
             />
@@ -475,6 +636,7 @@ export function App() {
               onClose={() => setSelected(null)}
               onSelectGame={setSelected}
               onLaunch={() => launch(selected)}
+              onStop={() => void stop(selected)}
               onChanged={refresh}
               applyGames={(games) => apply({ settings: state.settings, games })}
             />
@@ -519,8 +681,10 @@ export function App() {
       {ctxMenu && (
         <ContextMenu
           menu={ctxMenu}
+          playing={Boolean(activeSessions[ctxMenu.game.id])}
           onClose={() => setCtxMenu(null)}
           onLaunch={(g) => void launch(g)}
+          onStop={(g) => void stop(g)}
           onRefresh={refresh}
         />
       )}

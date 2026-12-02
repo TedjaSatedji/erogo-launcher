@@ -15,6 +15,8 @@ export function registerGamesIpc(ctx: AppContext): void {
 
   ipcMain.handle("playtime:get-active", () => ctx.playtime.activeSessions());
 
+  ipcMain.handle("game:stop", (_e, id: string) => ctx.playtime.stop(id));
+
   ipcMain.handle("game:launch", async (_e, id: string) => {
     const game = findGame(id);
     if (!game) return { ok: false, error: "Game not found" };
@@ -155,6 +157,7 @@ export function registerGamesIpc(ctx: AppContext): void {
       game.vndb = {
         title: prev?.title || game.title,
         alttitle: cleanStr(patch.alttitle),
+        coverUrl: prev?.coverUrl ?? null,
         released: cleanStr(patch.released),
         developer: cleanStr(patch.developer),
         rating: prev?.rating ?? null,

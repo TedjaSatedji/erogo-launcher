@@ -1,6 +1,7 @@
 import { execFile, type ChildProcess } from "node:child_process";
 import path from "node:path";
 import { promisify } from "node:util";
+import type { Game } from "./types";
 
 const execFileAsync = promisify(execFile);
 
@@ -8,6 +9,7 @@ export interface PlaytimeTrackerOptions {
   onFlush: (gameId: string, addedSeconds: number) => void | Promise<void>;
   onChange?: (active: Record<string, number>) => void;
   listProcesses?: () => Promise<Set<string> | null>;
+  terminateProcess?: (info: { exePath: string; exeName: string; pid?: number }) => Promise<boolean>;
   now?: () => number;
   pollIntervalMs?: number;
   flushIntervalMs?: number;
@@ -17,7 +19,9 @@ export interface PlaytimeTrackerOptions {
 
 interface Session {
   gameId: string;
+  exePath: string;
   exeName: string;
+  pid?: number;
   startedAt: number;
   lastFlushedAt: number;
   mode: "child" | "poll";
@@ -67,6 +71,7 @@ export class PlaytimeTracker {
   private readonly onFlush: PlaytimeTrackerOptions["onFlush"];
   private readonly onChange?: PlaytimeTrackerOptions["onChange"];
   private readonly listProcesses: () => Promise<Set<string> | null>;
+  private readonly terminateProcess: (info: { exePath: string; exeName: string; pid?: number }) => Promise<boolean>;
   private readonly now: () => number;
   private readonly pollIntervalMs: number;
   private readonly flushIntervalMs: number;
@@ -81,6 +86,7 @@ export class PlaytimeTracker {
     this.onFlush = opts.onFlush;
     this.onChange = opts.onChange;
     this.listProcesses = opts.listProcesses ?? listWindowsProcesses;
+    this.terminateProcess = opts.terminateProcess ?? terminateWindowsProcess;
     this.now = opts.now ?? (() => Date.now());
     this.pollIntervalMs = opts.pollIntervalMs ?? 10_000;
     this.flushIntervalMs = opts.flushIntervalMs ?? 30_000;
@@ -98,13 +104,36 @@ export class PlaytimeTracker {
     return out;
   }
 
+  /** Attaches a session for a game already running outside Erogo. Returns false if already tracked. */
+  attachExternal(gameId: string, exePath: string): boolean {
+    if (this.sessions.has(gameId)) return false;
+
+    const startedAt = this.now();
+    const session: Session = {
+      gameId,
+      exePath: normalizeWinPath(exePath),
+      exeName: path.win32.basename(exePath),
+      startedAt,
+      lastFlushedAt: startedAt,
+      mode: "poll",
+      seenRunning: true,
+      graceUntil: startedAt,
+    };
+    this.sessions.set(gameId, session);
+    this.ensureTimer();
+    this.onChange?.(this.activeSessions());
+    return true;
+  }
+
   track(gameId: string, exePath: string, child?: ChildProcess): void {
     if (this.sessions.has(gameId)) return;
 
     const startedAt = this.now();
     const session: Session = {
       gameId,
+      exePath: normalizeWinPath(exePath),
       exeName: path.win32.basename(exePath),
+      pid: child?.pid,
       startedAt,
       lastFlushedAt: startedAt,
       mode: child ? "child" : "poll",
@@ -173,6 +202,18 @@ export class PlaytimeTracker {
         await this.flushSession(session);
       }
     }
+  }
+
+  async stop(gameId: string): Promise<{ ok: boolean; error?: string }> {
+    const session = this.sessions.get(gameId);
+    if (!session) return { ok: false, error: "Game is not running" };
+    await this.terminateProcess({
+      exePath: session.exePath,
+      exeName: session.exeName,
+      pid: session.pid,
+    });
+    await this.finishSession(gameId);
+    return { ok: true };
   }
 
   private ensureTimer(): void {
@@ -247,4 +288,172 @@ export function parsePlaytimeInput(raw: string): number | null {
   }
 
   return null;
+}
+
+/** Formats a timestamp as a local calendar date key ("YYYY-MM-DD"). */
+export function localDateKey(ts: number): string {
+  const d = new Date(ts);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+/** Adds elapsed seconds into the game's local-date playtime bucket. */
+export function recordDailyPlaytime(
+  game: { dailyPlaytime?: Record<string, number> },
+  addedSeconds: number,
+  now = Date.now(),
+): void {
+  const sec = Math.round(addedSeconds);
+  if (!Number.isFinite(sec) || sec <= 0) return;
+  const key = localDateKey(now);
+  if (!game.dailyPlaytime) game.dailyPlaytime = {};
+  game.dailyPlaytime[key] = (game.dailyPlaytime[key] ?? 0) + sec;
+}
+
+const JUNK_EXTERNAL_EXE =
+  /^(?:unins\d*|uninstall|setup|install|config|setting|settings|updater|update|crash|unitycrashhandler\d*|ue4prereq.*|dxsetup|vcredist.*)\.exe$/i;
+
+function normalizeWinPath(p: string): string {
+  return path.win32.normalize(p).toLowerCase();
+}
+
+/**
+ * Queries running Windows process executable paths (lowercased, normalized).
+ * Returns null if the query fails so callers can safely skip a tick.
+ */
+export async function listWindowsProcessPaths(): Promise<Set<string> | null> {
+  try {
+    const { stdout } = await execFileAsync(
+      "powershell.exe",
+      [
+        "-NoProfile",
+        "-NonInteractive",
+        "-WindowStyle",
+        "Hidden",
+        "-Command",
+        "Get-Process -ErrorAction SilentlyContinue | ForEach-Object { try { if ($_.Path) { $_.Path } } catch {} }",
+      ],
+      {
+        windowsHide: true,
+        maxBuffer: 4 * 1024 * 1024,
+        timeout: 8000,
+      },
+    );
+    const paths = new Set<string>();
+    for (const line of stdout.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (trimmed) paths.add(normalizeWinPath(trimmed));
+    }
+    return paths;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Matches running Windows executable paths against library games.
+ * Checks exact exe path first, then falls back to unique workdir child exes (excluding junk/config exes).
+ */
+export function matchRunningGames(
+  runningPaths: Set<string>,
+  games: Pick<Game, "id" | "exe" | "workdir" | "hidden">[],
+): { gameId: string; exePath: string }[] {
+  const visible = games.filter((g) => !g.hidden);
+  const workdirCount = new Map<string, number>();
+  for (const g of visible) {
+    if (!g.workdir) continue;
+    const dir = normalizeWinPath(g.workdir);
+    workdirCount.set(dir, (workdirCount.get(dir) ?? 0) + 1);
+  }
+
+  const matches: { gameId: string; exePath: string }[] = [];
+  for (const g of visible) {
+    if (g.exe && runningPaths.has(normalizeWinPath(g.exe))) {
+      matches.push({ gameId: g.id, exePath: g.exe });
+      continue;
+    }
+
+    if (!g.workdir) continue;
+    const dir = normalizeWinPath(g.workdir);
+    if (workdirCount.get(dir) !== 1) continue;
+
+    const prefix = dir.endsWith("\\") ? dir : `${dir}\\`;
+    for (const rp of runningPaths) {
+      if (!rp.startsWith(prefix)) continue;
+      const base = path.win32.basename(rp);
+      if (base.endsWith(".exe") && !JUNK_EXTERNAL_EXE.test(base)) {
+        matches.push({ gameId: g.id, exePath: rp });
+        break;
+      }
+    }
+  }
+  return matches;
+}
+
+/**
+ * Terminates a running Windows game process by exact executable path first,
+ * falling back to spawned PID tree kill or image name kill.
+ */
+export async function terminateWindowsProcess({
+  exePath,
+  exeName,
+  pid,
+}: {
+  exePath: string;
+  exeName: string;
+  pid?: number;
+}): Promise<boolean> {
+  let stopped = false;
+
+  if (exePath) {
+    try {
+      const { stdout } = await execFileAsync(
+        "powershell.exe",
+        [
+          "-NoProfile",
+          "-NonInteractive",
+          "-WindowStyle",
+          "Hidden",
+          "-Command",
+          "Get-Process -ErrorAction SilentlyContinue | Where-Object { try { $_.Path -and ($_.Path -ieq $env:EROGO_STOP_PATH) } catch { $false } } | ForEach-Object { Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue; '1' }",
+        ],
+        {
+          windowsHide: true,
+          timeout: 8000,
+          env: { ...process.env, EROGO_STOP_PATH: exePath },
+        },
+      );
+      if (stdout.includes("1")) stopped = true;
+    } catch {
+      /* fall through to PID / image name */
+    }
+  }
+
+  if (!stopped && typeof pid === "number" && pid > 0) {
+    try {
+      await execFileAsync("taskkill", ["/PID", String(pid), "/T", "/F"], {
+        windowsHide: true,
+        timeout: 5000,
+      });
+      stopped = true;
+    } catch {
+      /* fall through to image name */
+    }
+  }
+
+  if (!stopped && exeName) {
+    try {
+      await execFileAsync("taskkill", ["/IM", exeName, "/F"], {
+        windowsHide: true,
+        timeout: 5000,
+      });
+      stopped = true;
+    } catch {
+      /* process may have already exited */
+    }
+  }
+
+  return stopped;
 }

@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import type { BrowserWindow } from "electron";
 import type { PlaytimeTracker } from "./playtime";
-import type { Game, State, Store, VndbDetails, VndbMatch } from "./types";
+import type { DiscordRpcStatus, Game, State, Store, UpdateStatus, VndbDetails, VndbMatch } from "./types";
 
 export interface AppContext {
   getStore: () => Store;
@@ -14,6 +14,13 @@ export interface AppContext {
   statePayload: () => State;
   rescan: (force?: boolean) => Promise<{ games: Game[]; added: Game[] }>;
   playtime: PlaytimeTracker;
+  syncDiscordRpc: () => void;
+  getDiscordStatus: () => DiscordRpcStatus;
+  syncAutoDetect: () => void;
+  getUpdateStatus: () => UpdateStatus;
+  checkForUpdates: (manual?: boolean) => Promise<UpdateStatus>;
+  downloadUpdate: () => Promise<UpdateStatus>;
+  installUpdate: () => Promise<void>;
 }
 
 /** Copies a VNDB match onto the game record for the detail panel. */
@@ -22,6 +29,7 @@ export function storeVndb(game: Game, match: VndbMatch): void {
   const details: VndbDetails = {
     title: match.title,
     alttitle: match.alttitle,
+    coverUrl: match.coverUrl ?? null,
     released: match.released,
     developer: match.developer,
     rating: match.rating,

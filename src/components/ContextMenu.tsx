@@ -9,12 +9,14 @@ export interface ContextMenuState {
 
 interface Props {
   menu: ContextMenuState;
+  playing?: boolean;
   onClose: () => void;
   onLaunch: (game: Game) => void;
+  onStop?: (game: Game) => void;
   onRefresh: () => Promise<void>;
 }
 
-export function ContextMenu({ menu, onClose, onLaunch, onRefresh }: Props) {
+export function ContextMenu({ menu, playing, onClose, onLaunch, onStop, onRefresh }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -40,15 +42,27 @@ export function ContextMenu({ menu, onClose, onLaunch, onRefresh }: Props) {
       }}
       onClick={(e) => e.stopPropagation()}
     >
-      <button
-        className="ctx-item primary"
-        onClick={() => {
-          onClose();
-          onLaunch(g);
-        }}
-      >
-        ▶ Play
-      </button>
+      {playing && onStop ? (
+        <button
+          className="ctx-item danger"
+          onClick={() => {
+            onClose();
+            onStop(g);
+          }}
+        >
+          ■ Stop
+        </button>
+      ) : (
+        <button
+          className="ctx-item primary"
+          onClick={() => {
+            onClose();
+            onLaunch(g);
+          }}
+        >
+          ▶ Play
+        </button>
+      )}
       <button
         className="ctx-item"
         onClick={async () => {

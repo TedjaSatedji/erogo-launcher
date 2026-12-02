@@ -214,5 +214,12 @@ button { font-family: inherit; cursor: default; }
   font-weight: 600;
 }
 .btn.primary:hover { filter: brightness(1.08); }
+.btn.danger {
+  background: #c93b4b;
+  border-color: #c93b4b;
+  color: #fff;
+  font-weight: 600;
+}
+.btn.danger:hover { filter: brightness(1.1); }
 .btn.big { padding: 12px; font-size: 15px; width: 100%; }
 .btn.tiny { padding: 3px 9px; font-size: 12px; }

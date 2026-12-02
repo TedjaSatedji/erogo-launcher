@@ -205,7 +205,7 @@
   backdrop-filter: blur(16px);
 }
 
-.app.has-bg .stat-card,
+.app.has-bg .stats-card,
 .app.has-bg .settings-row {
   background: color-mix(in srgb, var(--bg-card) 80%, transparent);
 }

@@ -16,6 +16,7 @@ interface Props {
   onClose: () => void;
   onSelectGame: (game: Game) => void;
   onLaunch: () => void;
+  onStop: () => void;
   onChanged: () => void;
   /** Applies a fresh game list returned by a category change. */
   applyGames: (games: Game[]) => void;
@@ -30,6 +31,7 @@ export function DetailPanel({
   onClose,
   onSelectGame,
   onLaunch,
+  onStop,
   onChanged,
   applyGames,
 }: Props) {
@@ -105,13 +107,13 @@ export function DetailPanel({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
       const tag = (e.target as HTMLElement)?.tagName;
-      if (e.key === "Enter" && tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT") {
+      if (e.key === "Enter" && !playingSince && tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT") {
         onLaunch();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, onLaunch]);
+  }, [onClose, onLaunch, playingSince]);
 
   // Rename uses the draft title, so an unsaved title edit still applies.
   const renameFolder = async () => {    setRenameBusy(true);
@@ -501,9 +503,15 @@ export function DetailPanel({
           </div>
         </div>
 
-        <button className="btn primary big" onClick={onLaunch}>
-          {playingSince ? `Playing · ${formatSessionTimer(nowMs - playingSince)}` : "▶ Launch"}
-        </button>
+        {playingSince ? (
+          <button className="btn danger big" onClick={onStop} title="Stop running game">
+            ■ Stop · {formatSessionTimer(nowMs - playingSince)}
+          </button>
+        ) : (
+          <button className="btn primary big" onClick={onLaunch}>
+            ▶ Launch
+          </button>
+        )}
 
         <div className="detail-actions">
           <button

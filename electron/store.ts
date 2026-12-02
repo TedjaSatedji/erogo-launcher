@@ -14,6 +14,7 @@ const PRESERVED = [
   "lastPlayed",
   "playCount",
   "playtimeSeconds",
+  "dailyPlaytime",
   "status",
   "personalRating",
   "ageRating",
@@ -57,6 +58,10 @@ export async function loadStore(file: string): Promise<Store> {
         backgroundBlur: parsed.settings?.backgroundBlur ?? 5,
         backgroundOpacity: parsed.settings?.backgroundOpacity ?? 42,
         scanCache: parsed.settings?.scanCache ?? null,
+        discordRpcEnabled: parsed.settings?.discordRpcEnabled ?? false,
+        discordRpcClientId: parsed.settings?.discordRpcClientId ?? "",
+        discordRpcHide18Plus: parsed.settings?.discordRpcHide18Plus ?? true,
+        autoDetectRunningGames: parsed.settings?.autoDetectRunningGames ?? true,
       },
       // Older builds had no parentFolder/categorySource; fill them from category.
       games: (Array.isArray(parsed.games) ? parsed.games : []).map((g) => ({
@@ -161,6 +166,7 @@ export function mergeStoreWithRelinks(
 export function hasUserMetadata(g: Game): boolean {
   return Boolean(
     (g.playtimeSeconds && g.playtimeSeconds > 0) ||
+      (g.dailyPlaytime && Object.keys(g.dailyPlaytime).length > 0) ||
       (g.playCount && g.playCount > 0) ||
       g.lastPlayed ||
       g.favorite ||

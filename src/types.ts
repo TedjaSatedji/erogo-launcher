@@ -1,6 +1,7 @@
 import type { LauncherApi } from "../electron/preload";
 import type {
   AgeRating,
+  DiscordRpcStatus,
   FetchOneResult,
   Game,
   MetadataResult,
@@ -9,6 +10,8 @@ import type {
   Settings,
   SkippedFolder,
   State,
+  UpdateState,
+  UpdateStatus,
   VndbDetails,
   VndbMatch,
   VndbRelation,
@@ -17,6 +20,7 @@ import type {
 
 export type {
   AgeRating,
+  DiscordRpcStatus,
   FetchOneResult,
   Game,
   MetadataResult,
@@ -25,6 +29,8 @@ export type {
   Settings,
   SkippedFolder,
   State,
+  UpdateState,
+  UpdateStatus,
   VndbDetails,
   VndbMatch,
   VndbRelation,

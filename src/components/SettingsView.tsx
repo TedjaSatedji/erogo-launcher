@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Settings, Game, RootScanMode, SkippedFolder } from "../types";
+import type { DiscordRpcStatus, Game, RootScanMode, Settings, SkippedFolder, UpdateStatus } from "../types";
 
 interface Props {
   settings: Settings;
@@ -27,6 +27,14 @@ interface Props {
   onSetBackgroundBlur: (blur: number) => void;
   onSetBackgroundOpacity: (opacity: number) => void;
   onChooseBackground: () => void;
+  discordStatus: DiscordRpcStatus;
+  onSetDiscordRpc: (patch: { enabled?: boolean; clientId?: string; hide18Plus?: boolean }) => void;
+  onSetAutoDetect: (on: boolean) => void;
+  updateStatus: UpdateStatus | null;
+  onCheckUpdates: () => void;
+  onDownloadUpdate: () => void;
+  onInstallUpdate: () => void;
+  onSetAutoCheckUpdates: (on: boolean) => void;
   onBackupImported: (state: { settings: Settings; games: Game[] }) => void;
 }
 
@@ -330,6 +338,83 @@ export function SettingsView(p: Props) {
           </section>
 
           <section className="settings-section">
+            <h3>Playtime Tracking</h3>
+            <div className="settings-pill-row">
+              <div className="settings-pill-text">
+                <span>Auto-detect running games</span>
+                <small>Tracks playtime and Discord Rich Presence even when a VN is launched outside Erogo.</small>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={p.settings.autoDetectRunningGames !== false}
+                className={`pill-switch${p.settings.autoDetectRunningGames !== false ? " active" : ""}`}
+                onClick={() => p.onSetAutoDetect(p.settings.autoDetectRunningGames === false)}
+              >
+                <span className="pill-switch-knob" />
+              </button>
+            </div>
+          </section>
+
+          <section className="settings-section">
+            <h3>Discord Rich Presence</h3>
+            <p className="settings-hint">
+              Shows what visual novel you are playing on Discord with an elapsed timer. Clears automatically when idle.
+            </p>
+            <div
+              className={`settings-row ${
+                p.settings.discordRpcEnabled && p.discordStatus.state === "no-client-id" ? "warn" : ""
+              }`}
+            >
+              <span>
+                {p.discordStatus.state === "connected"
+                  ? p.discordStatus.gameTitle
+                    ? `Connected · Playing ${p.discordStatus.gameTitle}`
+                    : "Connected to Discord (idle)"
+                  : p.discordStatus.state === "disconnected"
+                    ? "Waiting for Discord desktop app…"
+                    : p.discordStatus.state === "no-client-id"
+                      ? "Enter a Client ID below to connect"
+                      : "Off"}
+              </span>
+            </div>
+
+            <div className="settings-pill-row" style={{ marginTop: 10 }}>
+              <div className="settings-pill-text">
+                <span>Enable Discord Rich Presence</span>
+                <small>Only active while a game session is running.</small>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={Boolean(p.settings.discordRpcEnabled)}
+                className={`pill-switch${p.settings.discordRpcEnabled ? " active" : ""}`}
+                onClick={() => p.onSetDiscordRpc({ enabled: !p.settings.discordRpcEnabled })}
+              >
+                <span className="pill-switch-knob" />
+              </button>
+            </div>
+
+            <div className="settings-pill-row" style={{ marginTop: 8 }}>
+              <div className="settings-pill-text">
+                <span>Mask 18+ titles</span>
+                <small>Shows "Playing a Visual Novel" and hides studio &amp; VNDB button for explicit games.</small>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={p.settings.discordRpcHide18Plus !== false}
+                className={`pill-switch${p.settings.discordRpcHide18Plus !== false ? " active" : ""}`}
+                onClick={() =>
+                  p.onSetDiscordRpc({ hide18Plus: p.settings.discordRpcHide18Plus === false })
+                }
+              >
+                <span className="pill-switch-knob" />
+              </button>
+            </div>
+          </section>
+
+          <section className="settings-section">
             <h3>Backup &amp; Restore</h3>
             <p className="settings-hint">
               Exports or restores your library metadata, playtime, covers, and save backups as a folder.
@@ -365,8 +450,96 @@ export function SettingsView(p: Props) {
           </section>
 
           <section className="settings-section">
+            <h3>Updates</h3>
+            <p className="settings-hint">
+              Current version:{" "}
+              <strong>
+                {p.updateStatus ? `v${p.updateStatus.currentVersion}` : "—"}
+                {p.updateStatus?.portable ? " · Portable" : ""}
+              </strong>
+            </p>
+            <div className={`settings-row ${p.updateStatus?.state === "error" ? "warn" : ""}`}>
+              <span>
+                {!p.updateStatus || p.updateStatus.state === "idle"
+                  ? "Ready to check for updates"
+                  : p.updateStatus.state === "checking"
+                    ? "Checking for updates…"
+                    : p.updateStatus.state === "available"
+                      ? p.updateStatus.portable
+                        ? `v${p.updateStatus.latestVersion} available on GitHub`
+                        : `v${p.updateStatus.latestVersion} is available`
+                      : p.updateStatus.state === "not-available"
+                        ? "You are on the latest version"
+                        : p.updateStatus.state === "downloading"
+                          ? `Downloading v${p.updateStatus.latestVersion}… ${p.updateStatus.progress ?? 0}%`
+                          : p.updateStatus.state === "downloaded"
+                            ? `v${p.updateStatus.latestVersion} is ready to install`
+                            : p.updateStatus.state === "unsupported"
+                              ? p.updateStatus.error ?? "Auto-updates are only available in packaged builds."
+                              : p.updateStatus.error ?? "Update check failed."}
+              </span>
+              {p.updateStatus?.state === "available" && p.updateStatus.portable && p.updateStatus.releaseUrl && (
+                <button
+                  className="btn tiny primary"
+                  onClick={() => void window.launcher.openExternal(p.updateStatus!.releaseUrl!)}
+                >
+                  Download from GitHub
+                </button>
+              )}
+              {p.updateStatus?.state === "available" && !p.updateStatus.portable && (
+                <button className="btn tiny primary" onClick={p.onDownloadUpdate}>
+                  Download
+                </button>
+              )}
+              {p.updateStatus?.state === "downloaded" && (
+                <button className="btn tiny primary" onClick={p.onInstallUpdate}>
+                  Restart &amp; Update
+                </button>
+              )}
+              <button
+                className="btn tiny"
+                disabled={
+                  p.updateStatus?.state === "checking" || p.updateStatus?.state === "downloading"
+                }
+                onClick={p.onCheckUpdates}
+              >
+                {p.updateStatus?.state === "checking" ? "Checking…" : "Check for updates"}
+              </button>
+            </div>
+            {p.updateStatus?.state === "downloading" && (
+              <div className="update-progress settings-update-progress" aria-label="Download progress">
+                <div
+                  className="update-progress-bar"
+                  style={{ width: `${p.updateStatus.progress ?? 0}%` }}
+                />
+              </div>
+            )}
+            <div className="settings-pill-row" style={{ marginTop: 10 }}>
+              <div className="settings-pill-text">
+                <span>Check for updates on startup</span>
+                <small>Checks GitHub Releases in the background a few seconds after launch.</small>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={p.settings.autoCheckUpdates !== false}
+                className={`pill-switch${p.settings.autoCheckUpdates !== false ? " active" : ""}`}
+                onClick={() => p.onSetAutoCheckUpdates(p.settings.autoCheckUpdates === false)}
+              >
+                <span className="pill-switch-knob" />
+              </button>
+            </div>
+          </section>
+
+          <section className="settings-section">
             <h3>About</h3>
             <div className="settings-kv">
+              {p.updateStatus && (
+                <div>
+                  <span>Version</span>
+                  <strong>v{p.updateStatus.currentVersion}</strong>
+                </div>
+              )}
               <div>
                 <span>Games</span>
                 <strong>{visible.length}</strong>

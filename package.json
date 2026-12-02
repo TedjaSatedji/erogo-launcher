@@ -1,6 +1,6 @@
 {
   "name": "eroge-launcher",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "description": "Erogo! Launcher — a Windows desktop launcher for local visual novel libraries.",
   "author": "TedjaSatedji",
@@ -28,7 +28,7 @@
     "start": "npm run build && electron .",
     "package": "npm run build && electron-builder --win",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.electron.json",
-    "test": "node --test tests/pick.test.mjs tests/vndb.test.mjs tests/rename.test.mjs tests/hide.test.mjs tests/locale.test.mjs tests/category.test.mjs tests/rename-id.test.mjs tests/thumb.test.mjs tests/scan-cache.test.mjs tests/routes.test.mjs tests/playtime.test.mjs tests/covers.test.mjs"
+    "test": "node --test tests/pick.test.mjs tests/vndb.test.mjs tests/rename.test.mjs tests/hide.test.mjs tests/locale.test.mjs tests/category.test.mjs tests/rename-id.test.mjs tests/thumb.test.mjs tests/scan-cache.test.mjs tests/routes.test.mjs tests/playtime.test.mjs tests/covers.test.mjs tests/discord.test.mjs tests/updater.test.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
@@ -43,12 +43,20 @@
     "wait-on": "^8.0.1"
   },
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
   "build": {
     "appId": "local.eroge.launcher",
     "productName": "Erogo! Launcher",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "TedjaSatedji",
+        "repo": "erogo-launcher"
+      }
+    ],
     "files": [
       "dist/**/*",
       "dist-electron/**/*",
@@ -69,6 +77,7 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Erogo! Launcher",
+      "artifactName": "ErogoLauncher-Setup-${version}.${ext}",
       "include": "build/installer.nsh"
     },
     "portable": {

@@ -30,6 +30,7 @@ export interface VndbScreenshot {
 export interface VndbDetails {
   title: string;
   alttitle: string | null;
+  coverUrl?: string | null;
   released: string | null;
   developer: string | null;
   rating: number | null;
@@ -87,6 +88,8 @@ export interface Game {
   playCount?: number;
   /** Accumulated playtime in whole seconds across tracked sessions. */
   playtimeSeconds?: number;
+  /** Daily playtime buckets keyed by local calendar date ("YYYY-MM-DD") in whole seconds. */
+  dailyPlaytime?: Record<string, number>;
   /** Completion status set by the user. */
   status?: "playing" | "completed" | "on_hold" | "dropped" | null;
   /** Personal 1-10 score. */
@@ -177,6 +180,41 @@ export interface Settings {
   /** Per-folder mtime cache so a rescan only walks what changed. */
   scanCache?: ScanCache | null;
   lastScan?: number;
+  /** Enable Discord Rich Presence while playing a game. */
+  discordRpcEnabled?: boolean;
+  /** User-supplied Discord Application Client ID (17-20 digit snowflake). */
+  discordRpcClientId?: string;
+  /** Mask 18+ / explicit game titles as "Playing a Visual Novel" on Discord. */
+  discordRpcHide18Plus?: boolean;
+  /** Auto-detect games launched outside Erogo to track playtime & Discord RPC. */
+  autoDetectRunningGames?: boolean;
+  /** Automatically check for launcher updates on startup. */
+  autoCheckUpdates?: boolean;
+}
+
+export type UpdateState =
+  | "idle"
+  | "checking"
+  | "available"
+  | "not-available"
+  | "downloading"
+  | "downloaded"
+  | "error"
+  | "unsupported";
+
+export interface UpdateStatus {
+  state: UpdateState;
+  currentVersion: string;
+  latestVersion?: string | null;
+  progress?: number | null;
+  releaseUrl?: string | null;
+  portable?: boolean;
+  error?: string | null;
+}
+
+export interface DiscordRpcStatus {
+  state: "disabled" | "no-client-id" | "disconnected" | "connected";
+  gameTitle?: string | null;
 }
 
 export interface Store {
