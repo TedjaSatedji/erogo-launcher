@@ -59,7 +59,14 @@ export function ContinuePlaying({ games, activeSessions, blur18Plus, onSelect, o
           )}
           <div className="recent-hero-scrim" aria-hidden="true" />
           <div className="recent-hero-content">
-            <button className="recent-hero-cover" onClick={() => onSelect(lead)} title={lead.title}>
+            <button
+              className="recent-hero-cover"
+              onClick={() => onSelect(lead)}
+              onDoubleClick={() => {
+                if (!activeSessions[lead.id]) onLaunch(lead);
+              }}
+              title={lead.title}
+            >
               {lead.cover ? (
                 <img
                   className={isCoverBlurred(lead, blur18Plus) ? "cover-blurred" : undefined}
@@ -136,7 +143,14 @@ export function ContinuePlaying({ games, activeSessions, blur18Plus, onSelect, o
                 }
               }}
             >
-              <button className="recent-art" onClick={() => onSelect(g)} title={g.title}>
+              <button
+                className="recent-art"
+                onClick={() => onSelect(g)}
+                onDoubleClick={() => {
+                  if (!activeSessions[g.id]) onLaunch(g);
+                }}
+                title={g.title}
+              >
                 {g.cover ? (
                   <img
                     className={isCoverBlurred(g, blur18Plus) ? "cover-blurred" : undefined}

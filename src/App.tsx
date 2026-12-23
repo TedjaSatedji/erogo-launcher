@@ -555,7 +555,10 @@ export function App() {
               activeSessions={activeSessions}
               blur18Plus={blur18Plus}
               onSelect={setSelected}
-              onLaunch={launch}
+              onLaunch={(g) => {
+                setSelected(g);
+                void launch(g);
+              }}
               onStop={stop}
               onContextMenu={(game, e) => setCtxMenu({ game, x: e.clientX, y: e.clientY })}
               tileSize={tileSize}
@@ -588,6 +591,11 @@ export function App() {
                   onSelect={() => {
                     setFocusIndex(i);
                     setSelected(g);
+                  }}
+                  onLaunch={() => {
+                    setFocusIndex(i);
+                    setSelected(g);
+                    if (!activeSessions[g.id]) void launch(g);
                   }}
                   onContextMenu={(e) => {
                     e.preventDefault();

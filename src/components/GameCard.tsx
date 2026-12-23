@@ -9,6 +9,7 @@ interface Props {
   focused?: boolean;
   blur18Plus?: boolean;
   onSelect: () => void;
+  onLaunch?: () => void;
   onContextMenu?: (e: React.MouseEvent) => void;
 }
 
@@ -69,12 +70,13 @@ export function routeBadge(game: Game) {
   );
 }
 
-export function GameCard({ game, sortBy, playing, focused, blur18Plus, onSelect, onContextMenu }: Props) {
+export function GameCard({ game, sortBy, playing, focused, blur18Plus, onSelect, onLaunch, onContextMenu }: Props) {
   const blurred = isCoverBlurred(game, blur18Plus);
   return (
     <button
       className={`card ${focused ? "focused" : ""}`}
       onClick={onSelect}
+      onDoubleClick={onLaunch}
       onContextMenu={onContextMenu}
       title={game.title}
     >
